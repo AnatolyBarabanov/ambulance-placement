@@ -32,7 +32,7 @@ from pathlib import Path
 
 
 # County configuration
-COUNTY_SIZE = 50
+COUNTY_SIZE = 30
 CENTER = COUNTY_SIZE / 2
 
 AREA_SETTINGS = {
@@ -63,17 +63,20 @@ AREA_SETTINGS = {
 }
 
 
+
 def generate_position(area_type, rng):
     """Generate coordinates based on neighborhood type."""
 
+    scale = COUNTY_SIZE / 50
+
     if area_type == "urban":
-        minimum, maximum = 0, 8
+        minimum, maximum = 0, 8 * scale
 
     elif area_type == "suburban":
-        minimum, maximum = 8, 17
+        minimum, maximum = 8 * scale, 17 * scale
 
     else:
-        minimum, maximum = 17, 25
+        minimum, maximum = 17 * scale, 25 * scale
 
     angle = rng.uniform(0, 2 * math.pi)
 
@@ -85,6 +88,7 @@ def generate_position(area_type, rng):
     y = CENTER + radius * math.sin(angle)
 
     return round(x, 4), round(y, 4)
+
 
 
 def calculate_distance(node1, node2):
