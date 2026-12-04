@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ambulance Station Placement</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c8102e'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- ===================== HEADER ===================== -->
+  <header class="app-header">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="#c8102e" />
+        <path d="M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z" fill="#fff" />
+      </svg>
+      <div>
+        <h1>Ambulance Station Placement</h1>
+        <p>CMPSC 463 project: where should a county put its ambulance stations?</p>
+      </div>
+    </div>
+
+    <nav class="tabs" id="tabs" aria-label="Sections">
+      <button class="tab active" data-tab="dashboard">Plan stations</button>
+      <button class="tab" data-tab="algorithms">How the algorithms work</button>
+      <button class="tab" data-tab="simulation">Simulation</button>
+      <button class="tab" data-tab="experiments">Speed tests</button>
+      <button class="tab" data-tab="tests">Tests</button>
+      <button class="tab" data-tab="analysis">Analysis</button>
+      <button class="tab" data-tab="about">About</button>
+    </nav>
+
+    <span class="mode-badge" id="modeBadge" title="Where results come from">Connecting…</span>
+    <button class="theme-btn" id="themeToggle" title="Switch between light and dark" aria-label="Switch between light and dark">
+      <svg class="icon-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+    </button>
+  </header>
+
+  <main>
+    <!-- ===================== PLAN STATIONS (dashboard) ===================== -->
+    <section class="page active" id="page-dashboard">
+      <div class="dashboard">
+
+        <!-- Settings -->
+        <aside class="sidebar">
+          <section class="group">
+            <h2>County</h2>
+            <label class="field">
+              <span>Size</span>
+              <select id="cfgSize">
+                <option value="real">Montgomery County, PA (real data)</option>
+                <option value="150">Small: 150 neighborhoods</option>
+                <option value="500" selected>Medium: 500 neighborhoods</option>
+                <option value="1000">Large: 1,000 neighborhoods</option>
+              </select>
+            </label>
+            <fieldset class="field">
+              <legend>Traffic</legend>
+              <div class="seg-radio">
+                <label><input type="radio" name="traffic" value="normal" checked /><span>Normal</span></label>
+                <label><input type="radio" name="traffic" value="rush" /><span>Rush hour</span></label>
+                <label><input type="radio" name="traffic" value="both" /><span>Both</span></label>
+              </div>
+            </fieldset>
+          </section>
+
+          <section class="group">
+            <h2>Goal</h2>
+            <label class="field">
+              <span>Ambulance should arrive within</span>
+              <select id="cfgT">
+                <option value="6">6 minutes</option>
+                <option value="8" selected>8 minutes</option>
+                <option value="10">10 minutes</option>
+                <option value="12">12 minutes</option>
+              </select>
+            </label>
+            <label class="field">
+              <span id="pLabel">Number of stations</span>
+              <select id="cfgP"></select>
+            </label>
+          </section>
+
+          <section class="group">
+            <h2>Method</h2>
+            <div class="methods">
+              <label class="method"><input type="radio" name="algo" value="setcover" />
+                <span><b>Fewest stations to reach everyone</b><small>Greedy set cover. Picks its own number of stations.</small></span></label>
+              <label class="method"><input type="radio" name="algo" value="maxcover" />
+                <span><b>Reach the most people</b><small>Greedy maximal coverage</small></span></label>
+              <label class="method"><input type="radio" name="algo" value="pcenter" checked />
+                <span><b>Help the worst-served area</b><small>Greedy p-center</small></span></label>
+              <label class="method"><input type="radio" name="algo" value="kruskal" />
+                <span><b>Split into districts</b><small>Kruskal's minimum spanning tree</small></span></label>
+            </div>
+          </section>
+
+          <button class="btn primary run" id="runBtn">Place stations</button>
+          <p class="run-hint" id="runHint"></p>
+
+          <details class="advanced">
+            <summary>Advanced settings</summary>
+            <div class="field" id="seedRow">
+              <span>Map seed <small class="muted">(same number = same county)</small></span>
+              <div class="seed-row">
+                <input id="cfgSeed" type="number" min="1" max="99999" value="42" aria-label="Map seed" />
+                <button class="btn" id="seedReload" title="Rebuild the county with this seed">Rebuild</button>
+                <button class="btn" id="seedNew" title="Make a new random county">New county</button>
+              </div>
+            </div>
+            <label class="field">
+              <span>Ambulances per station <small class="muted">(used by the simulation)</small></span>
+              <select id="cfgAmb">
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+              </select>
+            </label>
+          </details>
+        </aside>
+
+        <!-- Results + map -->
+        <section class="workspace">
+          <div class="readout" aria-live="polite">
+            <div class="stat">
+              <span class="stat-label">People reached in time <span class="info" data-tip="Share of residents an ambulance can reach within the time goal you picked.">i</span></span>
+              <b id="kpiCov">—</b>
+              <small id="kpiCovSub"></small>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Average response <span class="info" data-tip="Average minutes for an ambulance to arrive, weighted by how many people live in each neighborhood.">i</span></span>
+              <b id="kpiAvg">—</b>
+              <small>weighted by population</small>
+            </div>
+            <div class="stat alert">
+              <span class="stat-label">Longest wait <span class="info" data-tip="Minutes to reach the hardest-to-reach neighborhood. This is what fairness methods try to shrink.">i</span></span>
+              <b id="kpiWorst">—</b>
+              <small id="kpiWorstSub"></small>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Computation time <span class="info" data-tip="How long the algorithm took to choose the stations on this computer.">i</span></span>
+              <b id="kpiRt">—</b>
+              <small id="kpiRtSub"></small>
+            </div>
+          </div>
+
+          <div class="map-panel">
+            <div class="map-head">
+              <div>
+                <h2>County map <span class="muted" id="mapViewLabel">(minutes for an ambulance to arrive)</span></h2>
+                <div class="run-label" id="runLabel">—</div>
+              </div>
+              <div class="map-tools">
+                <div class="segmented hidden" id="viewSwitch" role="group" aria-label="Which traffic the map shows">
+                  <button data-view="normal" class="on">Normal</button>
+                  <button data-view="rush">Rush hour</button>
+                </div>
+                <button class="btn small hidden" id="undoBtn">Undo move</button>
+                <details class="layers">
+                  <summary class="btn small">Map layers</summary>
+                  <div class="layers-menu">
+                    <label><input type="checkbox" id="ovSlowest" checked /> 10 slowest neighborhoods</label>
+                    <label><input type="checkbox" id="ovClosest" checked /> Two closest stations</label>
+                    <label><input type="checkbox" id="ovUnreach" checked /> Unreachable neighborhoods</label>
+                    <label><input type="checkbox" id="ovDistricts" /> Districts (after "Split into districts")</label>
+                    <label><input type="checkbox" id="ovSites" checked /> Possible station sites (real county)</label>
+                  </div>
+                </details>
+                <details class="layers">
+                  <summary class="btn small">Download</summary>
+                  <div class="layers-menu">
+                    <button class="link" id="exportMapPng">Map as image (PNG)</button>
+                    <button class="link" id="exportMapCsv">Neighborhood results (CSV)</button>
+                  </div>
+                </details>
+              </div>
+            </div>
+
+            <div class="map-wrap" id="mapWrap">
+              <svg id="mapSvg" class="map-svg" viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet" role="img" aria-label="County map"></svg>
+              <div class="zoom-ctrl">
+                <button id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+                <button id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+                <button id="zoomReset" title="Fit the whole county" aria-label="Reset zoom">⤢</button>
+              </div>
+              <div class="tooltip hidden" id="tooltip"></div>
+              <div class="detail hidden" id="detail"></div>
+              <div class="map-loading" id="mapLoading"><span class="spinner"></span>Loading county data…</div>
+              <div class="map-hint" id="mapHint">Drag a station to try another spot. Scroll to zoom.</div>
+            </div>
+            <div class="legend" id="legend"></div>
+            <div class="fairness" id="fairness"></div>
+          </div>
+        </section>
+
+        <!-- Compare -->
+        <aside class="compare">
+          <h2>Compare two plans</h2>
+          <p class="muted">Save the current result as A or B, change the settings, and compare.</p>
+          <div class="ab-head">
+            <div class="ab a"><b>Plan A</b><span id="labelA">not saved yet</span></div>
+            <div class="ab b"><b>Plan B</b><span id="labelB">not saved yet</span></div>
+          </div>
+          <div class="ab-actions">
+            <button class="btn" id="saveA">Save as A</button>
+            <button class="btn" id="saveB">Save as B</button>
+          </div>
+          <table class="cmp" id="cmpTable"></table>
+          <p class="note">The better value in each row is highlighted.</p>
+          <button class="btn small wide" id="exportCmpCsv">Download comparison (CSV)</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================== HOW THE ALGORITHMS WORK ===================== -->
+    <section class="page" id="page-algorithms">
+      <div class="algo-page">
+        <nav class="algo-list" id="algoList" aria-label="Algorithms"></nav>
+        <div class="algo-main">
+          <section class="algo-card" id="algoCard"></section>
+          <section class="viewer" id="viewer">
+            <div class="viewer-head">
+              <h3 id="exTitle"></h3>
+              <span class="muted" id="exStep"></span>
+            </div>
+            <div class="ex-visual" id="exVisual"></div>
+            <p class="ex-text" id="exText"></p>
+            <div class="viewer-controls">
+              <button class="btn" id="exReset">Start over</button>
+              <button class="btn" id="exPrev">Previous</button>
+              <button class="btn primary" id="exNext">Next step</button>
+              <span class="muted small">Arrow keys work too</span>
+            </div>
+          </section>
+          <section class="algo-card hidden" id="noExample">
+            <p class="muted">A step-by-step example for this algorithm will be added once its owner's toy example is ready.</p>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== RESULT PAGES (filled by js/pages.js from data/results.js) ===================== -->
+    <section class="page" id="page-simulation"></section>
+    <section class="page" id="page-experiments"></section>
+    <section class="page" id="page-tests"></section>
+    <section class="page" id="page-analysis"></section>
+    <section class="page" id="page-about">
+      <div class="placeholder about">
+        <h2>About this project</h2>
+        <p>Ambulance response times are much longer in rural areas than in cities, and a county can only afford a few stations. This tool shows where to put them so help arrives quickly and fairly. Built for CMPSC 463 (Design and Analysis of Algorithms) at Penn State Abington.</p>
+        <div class="team">
+          <div class="member"><b>Anatoly Barabanov</b><span>Website, station-placement algorithms (greedy set cover, maximal coverage, trade-off curve, Kruskal districts)</span></div>
+          <div class="member"><b>Bello</b><span>County map and road data, BFS/DFS, Dijkstra travel times, greedy p-center, real Montgomery County data, speed tests</span></div>
+          <div class="member"><b>Alex Watson</b><span>Server, emergency call simulation, coverage lookup, closest pair, QuickSort, median-of-medians, station closure ranking</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <b>Ambulance Station Placement</b>
+      <span>CMPSC 463, Design and Analysis of Algorithms, Penn State Abington. Anatoly Barabanov, Bello and Alex Watson.</span>
+    </div>
+    <div>
+      <b>Data sources</b>
+      <span>Population, age and health insurance: U.S. Census Bureau, American Community Survey 2024 (5-year).
+      Block-group boundaries: U.S. Census Bureau TIGER/Line. Roads: © OpenStreetMap contributors.
+      EMS stations: Montgomery County, PA open data. Generated counties are synthetic.</span>
+    </div>
+  </footer>
+
+  <!-- Offline engine: runs in the browser when the server is not running -->
+  <script src="js/local/mapgen.js"></script>
+  <script src="js/local/graph.js"></script>
+  <script src="js/local/placement.js"></script>
+  <script src="js/local/analysis.js"></script>
+  <script src="js/local/engine.js"></script>
+  <script src="js/local/real.js"></script>
+  <!-- Real Montgomery County data (generated by scripts/make_real_county.py from Bello's files) -->
+  <script src="data/montgomery.js"></script>
+
+  <!-- App -->
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/evaluate.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/toy-examples.js"></script>
+  <script src="js/algorithms.js"></script>
+  <script src="data/results.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>
