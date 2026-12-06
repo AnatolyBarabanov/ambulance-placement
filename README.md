@@ -146,8 +146,8 @@ tests/            test_graph.py and test_real_county.py (Bello), test_placement.
 python -m pytest
 ```
 
-216 tests: 28 for the graph algorithms, 43 for the placement algorithms (including brute-force checks of the
-greedy guarantees), 79 for the real county data, 51 for the simulation and analysis algorithms and 15 for the
+212 tests: 28 for the graph algorithms, 43 for the placement algorithms (including brute-force checks of the
+greedy guarantees), 79 for the real county data, 51 for the simulation and analysis algorithms and 11 for the
 server endpoints.
 
 ## Data sources
@@ -158,3 +158,4 @@ server endpoints.
 - Montgomery County, PA, EMS station locations (county ArcGIS service)
 
 Travel times are estimated from road speed limits, not from real ambulance trips.
+
