@@ -335,23 +335,132 @@ card(id="select", name="Median-of-medians selection", owner="Alex", lecture="Lec
      complexity="O(n) worst case", file="backend/analysis/selection.py",
      example=dict(title="15 response times, find the median", kind="array", steps=steps))
 
-# ------------------------------------------------------------------ cards without a step example yet
+# ------------------------------------------------------------------ Alex: hash coverage index, dispatch, closure
+# These use Alex's own code (backend/analysis), so the steps match what the server computes.
+import os, sys  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from backend.analysis.coverage_index import CoverageIndex  # noqa: E402
+from backend.analysis.resilience import resilience as alex_resilience  # noqa: E402
+
+AREAS = "ABCDE"
+TIMES = {"S1": dict(A=3, B=6, C=7, D=12, E=18), "S2": dict(A=14, B=9, C=5, D=4, E=16)}
+T = 8
+idx = CoverageIndex(TIMES, list(AREAS), T)
+cols = ["Neighborhood", "S1 (minutes)", "S2 (minutes)", "Stations within 8 min"]
+
+
+def ci_rows(upto):
+    return [[a, str(TIMES["S1"][a]), str(TIMES["S2"][a]),
+             (", ".join(idx.stations_for(a)) or "none") if k < upto else ""] for k, a in enumerate(AREAS)]
+
+
+steps = [dict(text="Two stations and five neighborhoods, with travel times from Dijkstra. Goal: answer 'which stations reach this neighborhood within 8 minutes?' instantly, many times.",
+              columns=cols, rows=ci_rows(0), hi=[], done=[])]
+for k, a in enumerate(AREAS):
+    st = idx.stations_for(a)
+    steps.append(dict(text=f"Build: {a} → [{', '.join(st)}]. " + ("No station is within 8 minutes, so the list is empty." if not st else "Store the list in a dictionary under the key " + a + "."),
+                      columns=cols, rows=ci_rows(k + 1), hi=[k], done=list(range(k))))
+covered = idx.covered_nodes()
+steps.append(dict(text=f"Lookups are now one dictionary access, O(1) on average: C is reached by {' and '.join(idx.stations_for('C'))}; E by nobody. "
+                       f"Covered: {', '.join(covered)} ({len(covered)} of 5). Building took one pass over 2 stations × 5 neighborhoods = O(s · n).",
+                  columns=cols, rows=ci_rows(5), hi=[AREAS.index("C"), AREAS.index("E")], done=[]))
 card(id="coverage", name="Hash-table coverage lookup", owner="Alex", lecture="Lecture 10 · Hash tables",
-     problem="Answer 'which neighborhoods does this site reach?' and 'which sites reach this neighborhood?' instantly.",
+     problem="Answer 'which stations reach this neighborhood within T minutes?' instantly, because the closure analysis asks it many times.",
      input="Stations, travel times, target T", output="A dictionary: neighborhood → stations that reach it in time",
      design="Build the dictionary once; afterwards 'who covers this neighborhood?' is one lookup.",
-     complexity="O(s · n) to build, O(1) per lookup on average", file="backend/analysis/coverage_index.py", example=None)
+     complexity="O(s · n) to build, O(1) per lookup on average", file="backend/analysis/coverage_index.py",
+     example=dict(title="2 stations, 5 neighborhoods, T = 8", kind="table", steps=steps))
+
+# Dispatch: a fixed scenario (no randomness) that follows event_sim.py's rules:
+# closest station with a free ambulance responds; if none is free the call waits in line;
+# a returning ambulance takes the oldest waiting call. Busy time = trip + 20 min on scene + trip back.
+DT = {"S1": dict(A=3, B=7, C=10), "S2": dict(A=9, B=4, C=5)}
+CALLS = [(0, "A"), (5, "B"), (8, "C"), (12, "A")]
+SCENE = 20
+heap, free, line, log, done_calls = [], {"S1": 1, "S2": 1}, [], [], []
+for t, a in CALLS:
+    heapq.heappush(heap, (t, 0, f"Call at {a}", a))
+cols = ["Time", "Event", "What happens", "Response time"]
+steps = [dict(text="Two stations with one ambulance each, four emergency calls. Events wait in a min-heap ordered by time; the earliest one is handled next. "
+                    "Here every call spends 20 minutes on scene (the real simulation picks 10–30 at random).",
+              columns=cols, rows=[[f"{t} min", f"Call at {a}", "", ""] for t, a in CALLS], hi=[], done=[])]
+
+
+def dispatch(station, area, arrived, now):
+    trip = DT[station][area]
+    free[station] -= 1
+    back = now + trip + SCENE + trip
+    heapq.heappush(heap, (back, 1, f"{station} back", station))
+    return (now - arrived) + trip, back
+
+
+while heap:
+    now, kind, label, data = heapq.heappop(heap)
+    if kind == 0:
+        area = data
+        options = sorted((DT[s][area], s) for s in DT if free[s] > 0)
+        if options:
+            s = options[0][1]
+            resp, back = dispatch(s, area, now, now)
+            closest = min(DT, key=lambda x: DT[x][area])
+            why = f"{s} is closest" if s == closest else f"{closest} is closer but busy, so {s} goes"
+            log.append([f"{now} min", label, f"{why} ({DT[s][area]} min away). Busy until {back} min.", f"{resp} min"])
+        else:
+            line.append((area, now))
+            log.append([f"{now} min", label, "Every ambulance is out: the call waits in line.", "waiting"])
+    else:
+        s = data
+        free[s] += 1
+        if line:
+            area, arrived = line.pop(0)
+            resp, back = dispatch(s, area, arrived, now)
+            log.append([f"{now} min", label, f"Takes the oldest waiting call ({area}, waiting since {arrived} min). Busy until {back} min.", f"{resp} min"])
+        else:
+            log.append([f"{now} min", label, "No one is waiting: the ambulance is free again.", ""])
+    steps.append(dict(text=f"Take the earliest event from the heap: {label} ({now} min). Still in the heap: "
+                           + (", ".join(f"{h[2]} ({h[0]} min)" for h in sorted(heap)) or "nothing") + ".",
+                      columns=cols, rows=[r[:] for r in log], hi=[len(log) - 1], done=list(range(len(log) - 1))))
+answered = [int(r[3].split()[0]) for r in log if r[3].endswith("min")]
+waited = sum(1 for r in log if r[3] == "waiting")
+steps.append(dict(text=f"All {len(CALLS)} calls answered; {waited} had to wait in line. Response times: {', '.join(map(str, answered))} min. "
+                       "The real simulation does the same for thousands of random calls, then finds the median and 90th percentile with median-of-medians.",
+                  columns=cols, rows=log, hi=[], done=list(range(len(log)))))
 card(id="dispatch", name="Dispatch simulation", owner="Alex", lecture="Lecture 10 · Heaps",
-     problem="Test a placement with random emergency calls, where busy ambulances can't respond.",
+     problem="Test a placement with random emergency calls over time, where an ambulance out on a call can't take the next one.",
      input="Stations, ambulances per station, number of calls, travel times, population",
      output="Calls that waited, median and 90th-percentile response time, histogram",
      design="Events (call arrives, ambulance returns) in a min-heap ordered by time. A call goes to the nearest station with a free ambulance, or waits in line.",
-     complexity="O(c log c + c · s) for c calls and s stations", file="backend/analysis/event_sim.py", example=None)
+     complexity="O(c log c + c · s) for c calls and s stations", file="backend/analysis/event_sim.py",
+     example=dict(title="2 stations, 1 ambulance each, 4 calls", kind="table", steps=steps))
+
+# Station closure: Alex's resilience() on a small example.
+RT = {"S1": dict(A=2, B=5, C=9, D=15, E=20, F=14), "S2": dict(A=7, B=4, C=6, D=8, E=12, F=11), "S3": dict(A=19, B=14, C=10, D=6, E=3, F=7)}
+RP = dict(A=3000, B=2000, C=1500, D=1000, E=800, F=500)
+res = alex_resilience(list(RT), RT, list(RP), RP, 8)
+cidx = CoverageIndex(RT, list(RP), 8)
+cols = ["Neighborhood", "People", "Stations within 8 min"]
+base_rows = [[a, f"{RP[a]:,}", ", ".join(cidx.stations_for(a)) or "none"] for a in RP]
+steps = [dict(text=f"Three stations, six neighborhoods, T = 8 minutes. The hash coverage index lists who reaches each neighborhood. Now {res['baseline']['coverage']:.1f}% of people are reached in time.",
+              columns=cols, rows=base_rows, hi=[], done=[])]
+by_station = {x["station"]: x for x in res["ranking"]}
+for s in RT:
+    x = by_station[s]
+    lost = x["areas_lost"]
+    hi = [list(RP).index(a) for a in lost]
+    steps.append(dict(text=f"Close {s}. A neighborhood is lost only if {s} is the only station in its list: "
+                           + (f"{', '.join(lost)} ({sum(RP[a] for a in lost):,} people). " if lost else "none. ")
+                           + f"Coverage drops by {x['coverage_drop']:.1f} points; the longest wait becomes {x['worst_after']:g} min.",
+                      columns=cols, rows=base_rows, hi=hi, done=[]))
+steps.append(dict(text="Rank the closures by coverage lost with randomized QuickSort, biggest loss first. The top station is the one the county can least afford to lose.",
+                  columns=["Rank", "Station closed", "Neighborhoods lost", "Coverage drop", "Longest wait after"],
+                  rows=[[str(k + 1), x["station"], ", ".join(x["areas_lost"]) or "none", f"{x['coverage_drop']:.1f} pts", f"{x['worst_after']:g} min"]
+                        for k, x in enumerate(res["ranking"])], hi=[0], done=[]))
 card(id="resilience", name="Station closure ranking", owner="Alex", lecture="Novelty",
      problem="Which station would hurt most if it closed?",
-     input="Stations, travel times", output="Stations ranked by loss in coverage and worst time",
+     input="Stations, travel times, population, T", output="Stations ranked by coverage lost and the new longest wait",
      design="Build the coverage index once; a neighborhood is lost when the closed station is the only one covering it. Each area remembers its closest and second-closest station for the new worst time. Rank with QuickSort.",
-     complexity="O(s · n + s log s)", file="backend/analysis/resilience.py", example=None)
+     complexity="O(s · n + s log s)", file="backend/analysis/resilience.py",
+     example=dict(title="3 stations, 6 neighborhoods, T = 8", kind="table", steps=steps))
 
 with open(OUT, "w", encoding="utf-8") as f:
     f.write("/*\n * toy-examples.js — Algorithm cards and step-by-step toy examples for the Algorithms tab.\n"

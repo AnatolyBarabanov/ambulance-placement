@@ -1967,26 +1967,842 @@ APO.ALGORITHM_CARDS = [
   "name": "Hash-table coverage lookup",
   "owner": "Alex",
   "lecture": "Lecture 10 · Hash tables",
-  "problem": "Answer 'which neighborhoods does this site reach?' and 'which sites reach this neighborhood?' instantly.",
+  "problem": "Answer 'which stations reach this neighborhood within T minutes?' instantly, because the closure analysis asks it many times.",
   "input": "Stations, travel times, target T",
   "output": "A dictionary: neighborhood → stations that reach it in time",
   "design": "Build the dictionary once; afterwards 'who covers this neighborhood?' is one lookup.",
   "complexity": "O(s · n) to build, O(1) per lookup on average",
   "file": "backend/analysis/coverage_index.py",
-  "example": null
+  "example": {
+   "title": "2 stations, 5 neighborhoods, T = 8",
+   "kind": "table",
+   "steps": [
+    {
+     "text": "Two stations and five neighborhoods, with travel times from Dijkstra. Goal: answer 'which stations reach this neighborhood within 8 minutes?' instantly, many times.",
+     "columns": [
+      "Neighborhood",
+      "S1 (minutes)",
+      "S2 (minutes)",
+      "Stations within 8 min"
+     ],
+     "rows": [
+      [
+       "A",
+       "3",
+       "14",
+       ""
+      ],
+      [
+       "B",
+       "6",
+       "9",
+       ""
+      ],
+      [
+       "C",
+       "7",
+       "5",
+       ""
+      ],
+      [
+       "D",
+       "12",
+       "4",
+       ""
+      ],
+      [
+       "E",
+       "18",
+       "16",
+       ""
+      ]
+     ],
+     "hi": [],
+     "done": []
+    },
+    {
+     "text": "Build: A → [S1]. Store the list in a dictionary under the key A.",
+     "columns": [
+      "Neighborhood",
+      "S1 (minutes)",
+      "S2 (minutes)",
+      "Stations within 8 min"
+     ],
+     "rows": [
+      [
+       "A",
+       "3",
+       "14",
+       "S1"
+      ],
+      [
+       "B",
+       "6",
+       "9",
+       ""
+      ],
+      [
+       "C",
+       "7",
+       "5",
+       ""
+      ],
+      [
+       "D",
+       "12",
+       "4",
+       ""
+      ],
+      [
+       "E",
+       "18",
+       "16",
+       ""
+      ]
+     ],
+     "hi": [
+      0
+     ],
+     "done": []
+    },
+    {
+     "text": "Build: B → [S1]. Store the list in a dictionary under the key B.",
+     "columns": [
+      "Neighborhood",
+      "S1 (minutes)",
+      "S2 (minutes)",
+      "Stations within 8 min"
+     ],
+     "rows": [
+      [
+       "A",
+       "3",
+       "14",
+       "S1"
+      ],
+      [
+       "B",
+       "6",
+       "9",
+       "S1"
+      ],
+      [
+       "C",
+       "7",
+       "5",
+       ""
+      ],
+      [
+       "D",
+       "12",
+       "4",
+       ""
+      ],
+      [
+       "E",
+       "18",
+       "16",
+       ""
+      ]
+     ],
+     "hi": [
+      1
+     ],
+     "done": [
+      0
+     ]
+    },
+    {
+     "text": "Build: C → [S1, S2]. Store the list in a dictionary under the key C.",
+     "columns": [
+      "Neighborhood",
+      "S1 (minutes)",
+      "S2 (minutes)",
+      "Stations within 8 min"
+     ],
+     "rows": [
+      [
+       "A",
+       "3",
+       "14",
+       "S1"
+      ],
+      [
+       "B",
+       "6",
+       "9",
+       "S1"
+      ],
+      [
+       "C",
+       "7",
+       "5",
+       "S1, S2"
+      ],
+      [
+       "D",
+       "12",
+       "4",
+       ""
+      ],
+      [
+       "E",
+       "18",
+       "16",
+       ""
+      ]
+     ],
+     "hi": [
+      2
+     ],
+     "done": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Build: D → [S2]. Store the list in a dictionary under the key D.",
+     "columns": [
+      "Neighborhood",
+      "S1 (minutes)",
+      "S2 (minutes)",
+      "Stations within 8 min"
+     ],
+     "rows": [
+      [
+       "A",
+       "3",
+       "14",
+       "S1"
+      ],
+      [
+       "B",
+       "6",
+       "9",
+       "S1"
+      ],
+      [
+       "C",
+       "7",
+       "5",
+       "S1, S2"
+      ],
+      [
+       "D",
+       "12",
+       "4",
+       "S2"
+      ],
+      [
+       "E",
+       "18",
+       "16",
+       ""
+      ]
+     ],
+     "hi": [
+      3
+     ],
+     "done": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Build: E → []. No station is within 8 minutes, so the list is empty.",
+     "columns": [
+      "Neighborhood",
+      "S1 (minutes)",
+      "S2 (minutes)",
+      "Stations within 8 min"
+     ],
+     "rows": [
+      [
+       "A",
+       "3",
+       "14",
+       "S1"
+      ],
+      [
+       "B",
+       "6",
+       "9",
+       "S1"
+      ],
+      [
+       "C",
+       "7",
+       "5",
+       "S1, S2"
+      ],
+      [
+       "D",
+       "12",
+       "4",
+       "S2"
+      ],
+      [
+       "E",
+       "18",
+       "16",
+       "none"
+      ]
+     ],
+     "hi": [
+      4
+     ],
+     "done": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Lookups are now one dictionary access, O(1) on average: C is reached by S1 and S2; E by nobody. Covered: A, B, C, D (4 of 5). Building took one pass over 2 stations × 5 neighborhoods = O(s · n).",
+     "columns": [
+      "Neighborhood",
+      "S1 (minutes)",
+      "S2 (minutes)",
+      "Stations within 8 min"
+     ],
+     "rows": [
+      [
+       "A",
+       "3",
+       "14",
+       "S1"
+      ],
+      [
+       "B",
+       "6",
+       "9",
+       "S1"
+      ],
+      [
+       "C",
+       "7",
+       "5",
+       "S1, S2"
+      ],
+      [
+       "D",
+       "12",
+       "4",
+       "S2"
+      ],
+      [
+       "E",
+       "18",
+       "16",
+       "none"
+      ]
+     ],
+     "hi": [
+      2,
+      4
+     ],
+     "done": []
+    }
+   ]
+  }
  },
  {
   "id": "dispatch",
   "name": "Dispatch simulation",
   "owner": "Alex",
   "lecture": "Lecture 10 · Heaps",
-  "problem": "Test a placement with random emergency calls, where busy ambulances can't respond.",
+  "problem": "Test a placement with random emergency calls over time, where an ambulance out on a call can't take the next one.",
   "input": "Stations, ambulances per station, number of calls, travel times, population",
   "output": "Calls that waited, median and 90th-percentile response time, histogram",
   "design": "Events (call arrives, ambulance returns) in a min-heap ordered by time. A call goes to the nearest station with a free ambulance, or waits in line.",
   "complexity": "O(c log c + c · s) for c calls and s stations",
   "file": "backend/analysis/event_sim.py",
-  "example": null
+  "example": {
+   "title": "2 stations, 1 ambulance each, 4 calls",
+   "kind": "table",
+   "steps": [
+    {
+     "text": "Two stations with one ambulance each, four emergency calls. Events wait in a min-heap ordered by time; the earliest one is handled next. Here every call spends 20 minutes on scene (the real simulation picks 10–30 at random).",
+     "columns": [
+      "Time",
+      "Event",
+      "What happens",
+      "Response time"
+     ],
+     "rows": [
+      [
+       "0 min",
+       "Call at A",
+       "",
+       ""
+      ],
+      [
+       "5 min",
+       "Call at B",
+       "",
+       ""
+      ],
+      [
+       "8 min",
+       "Call at C",
+       "",
+       ""
+      ],
+      [
+       "12 min",
+       "Call at A",
+       "",
+       ""
+      ]
+     ],
+     "hi": [],
+     "done": []
+    },
+    {
+     "text": "Take the earliest event from the heap: Call at A (0 min). Still in the heap: Call at B (5 min), Call at C (8 min), Call at A (12 min), S1 back (26 min).",
+     "columns": [
+      "Time",
+      "Event",
+      "What happens",
+      "Response time"
+     ],
+     "rows": [
+      [
+       "0 min",
+       "Call at A",
+       "S1 is closest (3 min away). Busy until 26 min.",
+       "3 min"
+      ]
+     ],
+     "hi": [
+      0
+     ],
+     "done": []
+    },
+    {
+     "text": "Take the earliest event from the heap: Call at B (5 min). Still in the heap: Call at C (8 min), Call at A (12 min), S1 back (26 min), S2 back (33 min).",
+     "columns": [
+      "Time",
+      "Event",
+      "What happens",
+      "Response time"
+     ],
+     "rows": [
+      [
+       "0 min",
+       "Call at A",
+       "S1 is closest (3 min away). Busy until 26 min.",
+       "3 min"
+      ],
+      [
+       "5 min",
+       "Call at B",
+       "S2 is closest (4 min away). Busy until 33 min.",
+       "4 min"
+      ]
+     ],
+     "hi": [
+      1
+     ],
+     "done": [
+      0
+     ]
+    },
+    {
+     "text": "Take the earliest event from the heap: Call at C (8 min). Still in the heap: Call at A (12 min), S1 back (26 min), S2 back (33 min).",
+     "columns": [
+      "Time",
+      "Event",
+      "What happens",
+      "Response time"
+     ],
+     "rows": [
+      [
+       "0 min",
+       "Call at A",
+       "S1 is closest (3 min away). Busy until 26 min.",
+       "3 min"
+      ],
+      [
+       "5 min",
+       "Call at B",
+       "S2 is closest (4 min away). Busy until 33 min.",
+       "4 min"
+      ],
+      [
+       "8 min",
+       "Call at C",
+       "Every ambulance is out: the call waits in line.",
+       "waiting"
+      ]
+     ],
+     "hi": [
+      2
+     ],
+     "done": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Take the earliest event from the heap: Call at A (12 min). Still in the heap: S1 back (26 min), S2 back (33 min).",
+     "columns": [
+      "Time",
+      "Event",
+      "What happens",
+      "Response time"
+     ],
+     "rows": [
+      [
+       "0 min",
+       "Call at A",
+       "S1 is closest (3 min away). Busy until 26 min.",
+       "3 min"
+      ],
+      [
+       "5 min",
+       "Call at B",
+       "S2 is closest (4 min away). Busy until 33 min.",
+       "4 min"
+      ],
+      [
+       "8 min",
+       "Call at C",
+       "Every ambulance is out: the call waits in line.",
+       "waiting"
+      ],
+      [
+       "12 min",
+       "Call at A",
+       "Every ambulance is out: the call waits in line.",
+       "waiting"
+      ]
+     ],
+     "hi": [
+      3
+     ],
+     "done": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Take the earliest event from the heap: S1 back (26 min). Still in the heap: S2 back (33 min), S1 back (66 min).",
+     "columns": [
+      "Time",
+      "Event",
+      "What happens",
+      "Response time"
+     ],
+     "rows": [
+      [
+       "0 min",
+       "Call at A",
+       "S1 is closest (3 min away). Busy until 26 min.",
+       "3 min"
+      ],
+      [
+       "5 min",
+       "Call at B",
+       "S2 is closest (4 min away). Busy until 33 min.",
+       "4 min"
+      ],
+      [
+       "8 min",
+       "Call at C",
+       "Every ambulance is out: the call waits in line.",
+       "waiting"
+      ],
+      [
+       "12 min",
+       "Call at A",
+       "Every ambulance is out: the call waits in line.",
+       "waiting"
+      ],
+      [
+       "26 min",
+       "S1 back",
+       "Takes the oldest waiting call (C, waiting since 8 min). Busy until 66 min.",
+       "28 min"
+      ]
+     ],
+     "hi": [
+      4
+     ],
+     "done": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Take the earliest event from the heap: S2 back (33 min). Still in the heap: S1 back (66 min), S2 back (71 min).",
+     "columns": [
+      "Time",
+      "Event",
+      "What happens",
+      "Response time"
+     ],
+     "rows": [
+      [
+       "0 min",
+       "Call at A",
+       "S1 is closest (3 min away). Busy until 26 min.",
+       "3 min"
+      ],
+      [
+       "5 min",
+       "Call at B",
+       "S2 is closest (4 min away). Busy until 33 min.",
+       "4 min"
+      ],
+      [
+       "8 min",
+       "Call at C",
+       "Every ambulance is out: the call waits in line.",
+       "waiting"
+      ],
+      [
+       "12 min",
+       "Call at A",
+       "Every ambulance is out: the call waits in line.",
+       "waiting"
+      ],
+      [
+       "26 min",
+       "S1 back",
+       "Takes the oldest waiting call (C, waiting since 8 min). Busy until 66 min.",
+       "28 min"
+      ],
+      [
+       "33 min",
+       "S2 back",
+       "Takes the oldest waiting call (A, waiting since 12 min). Busy until 71 min.",
+       "30 min"
+      ]
+     ],
+     "hi": [
+      5
+     ],
+     "done": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "text": "Take the earliest event from the heap: S1 back (66 min). Still in the heap: S2 back (71 min).",
+     "columns": [
+      "Time",
+      "Event",
+      "What happens",
+      "Response time"
+     ],
+     "rows": [
+      [
+       "0 min",
+       "Call at A",
+       "S1 is closest (3 min away). Busy until 26 min.",
+       "3 min"
+      ],
+      [
+       "5 min",
+       "Call at B",
+       "S2 is closest (4 min away). Busy until 33 min.",
+       "4 min"
+      ],
+      [
+       "8 min",
+       "Call at C",
+       "Every ambulance is out: the call waits in line.",
+       "waiting"
+      ],
+      [
+       "12 min",
+       "Call at A",
+       "Every ambulance is out: the call waits in line.",
+       "waiting"
+      ],
+      [
+       "26 min",
+       "S1 back",
+       "Takes the oldest waiting call (C, waiting since 8 min). Busy until 66 min.",
+       "28 min"
+      ],
+      [
+       "33 min",
+       "S2 back",
+       "Takes the oldest waiting call (A, waiting since 12 min). Busy until 71 min.",
+       "30 min"
+      ],
+      [
+       "66 min",
+       "S1 back",
+       "No one is waiting: the ambulance is free again.",
+       ""
+      ]
+     ],
+     "hi": [
+      6
+     ],
+     "done": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Take the earliest event from the heap: S2 back (71 min). Still in the heap: nothing.",
+     "columns": [
+      "Time",
+      "Event",
+      "What happens",
+      "Response time"
+     ],
+     "rows": [
+      [
+       "0 min",
+       "Call at A",
+       "S1 is closest (3 min away). Busy until 26 min.",
+       "3 min"
+      ],
+      [
+       "5 min",
+       "Call at B",
+       "S2 is closest (4 min away). Busy until 33 min.",
+       "4 min"
+      ],
+      [
+       "8 min",
+       "Call at C",
+       "Every ambulance is out: the call waits in line.",
+       "waiting"
+      ],
+      [
+       "12 min",
+       "Call at A",
+       "Every ambulance is out: the call waits in line.",
+       "waiting"
+      ],
+      [
+       "26 min",
+       "S1 back",
+       "Takes the oldest waiting call (C, waiting since 8 min). Busy until 66 min.",
+       "28 min"
+      ],
+      [
+       "33 min",
+       "S2 back",
+       "Takes the oldest waiting call (A, waiting since 12 min). Busy until 71 min.",
+       "30 min"
+      ],
+      [
+       "66 min",
+       "S1 back",
+       "No one is waiting: the ambulance is free again.",
+       ""
+      ],
+      [
+       "71 min",
+       "S2 back",
+       "No one is waiting: the ambulance is free again.",
+       ""
+      ]
+     ],
+     "hi": [
+      7
+     ],
+     "done": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "text": "All 4 calls answered; 2 had to wait in line. Response times: 3, 4, 28, 30 min. The real simulation does the same for thousands of random calls, then finds the median and 90th percentile with median-of-medians.",
+     "columns": [
+      "Time",
+      "Event",
+      "What happens",
+      "Response time"
+     ],
+     "rows": [
+      [
+       "0 min",
+       "Call at A",
+       "S1 is closest (3 min away). Busy until 26 min.",
+       "3 min"
+      ],
+      [
+       "5 min",
+       "Call at B",
+       "S2 is closest (4 min away). Busy until 33 min.",
+       "4 min"
+      ],
+      [
+       "8 min",
+       "Call at C",
+       "Every ambulance is out: the call waits in line.",
+       "waiting"
+      ],
+      [
+       "12 min",
+       "Call at A",
+       "Every ambulance is out: the call waits in line.",
+       "waiting"
+      ],
+      [
+       "26 min",
+       "S1 back",
+       "Takes the oldest waiting call (C, waiting since 8 min). Busy until 66 min.",
+       "28 min"
+      ],
+      [
+       "33 min",
+       "S2 back",
+       "Takes the oldest waiting call (A, waiting since 12 min). Busy until 71 min.",
+       "30 min"
+      ],
+      [
+       "66 min",
+       "S1 back",
+       "No one is waiting: the ambulance is free again.",
+       ""
+      ],
+      [
+       "71 min",
+       "S2 back",
+       "No one is waiting: the ambulance is free again.",
+       ""
+      ]
+     ],
+     "hi": [],
+     "done": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ]
+    }
+   ]
+  }
  },
  {
   "id": "resilience",
@@ -1994,11 +2810,226 @@ APO.ALGORITHM_CARDS = [
   "owner": "Alex",
   "lecture": "Novelty",
   "problem": "Which station would hurt most if it closed?",
-  "input": "Stations, travel times",
-  "output": "Stations ranked by loss in coverage and worst time",
+  "input": "Stations, travel times, population, T",
+  "output": "Stations ranked by coverage lost and the new longest wait",
   "design": "Build the coverage index once; a neighborhood is lost when the closed station is the only one covering it. Each area remembers its closest and second-closest station for the new worst time. Rank with QuickSort.",
   "complexity": "O(s · n + s log s)",
   "file": "backend/analysis/resilience.py",
-  "example": null
+  "example": {
+   "title": "3 stations, 6 neighborhoods, T = 8",
+   "kind": "table",
+   "steps": [
+    {
+     "text": "Three stations, six neighborhoods, T = 8 minutes. The hash coverage index lists who reaches each neighborhood. Now 100.0% of people are reached in time.",
+     "columns": [
+      "Neighborhood",
+      "People",
+      "Stations within 8 min"
+     ],
+     "rows": [
+      [
+       "A",
+       "3,000",
+       "S1, S2"
+      ],
+      [
+       "B",
+       "2,000",
+       "S1, S2"
+      ],
+      [
+       "C",
+       "1,500",
+       "S2"
+      ],
+      [
+       "D",
+       "1,000",
+       "S2, S3"
+      ],
+      [
+       "E",
+       "800",
+       "S3"
+      ],
+      [
+       "F",
+       "500",
+       "S3"
+      ]
+     ],
+     "hi": [],
+     "done": []
+    },
+    {
+     "text": "Close S1. A neighborhood is lost only if S1 is the only station in its list: none. Coverage drops by 0.0 points; the longest wait becomes 7 min.",
+     "columns": [
+      "Neighborhood",
+      "People",
+      "Stations within 8 min"
+     ],
+     "rows": [
+      [
+       "A",
+       "3,000",
+       "S1, S2"
+      ],
+      [
+       "B",
+       "2,000",
+       "S1, S2"
+      ],
+      [
+       "C",
+       "1,500",
+       "S2"
+      ],
+      [
+       "D",
+       "1,000",
+       "S2, S3"
+      ],
+      [
+       "E",
+       "800",
+       "S3"
+      ],
+      [
+       "F",
+       "500",
+       "S3"
+      ]
+     ],
+     "hi": [],
+     "done": []
+    },
+    {
+     "text": "Close S2. A neighborhood is lost only if S2 is the only station in its list: C (1,500 people). Coverage drops by 17.0 points; the longest wait becomes 9 min.",
+     "columns": [
+      "Neighborhood",
+      "People",
+      "Stations within 8 min"
+     ],
+     "rows": [
+      [
+       "A",
+       "3,000",
+       "S1, S2"
+      ],
+      [
+       "B",
+       "2,000",
+       "S1, S2"
+      ],
+      [
+       "C",
+       "1,500",
+       "S2"
+      ],
+      [
+       "D",
+       "1,000",
+       "S2, S3"
+      ],
+      [
+       "E",
+       "800",
+       "S3"
+      ],
+      [
+       "F",
+       "500",
+       "S3"
+      ]
+     ],
+     "hi": [
+      2
+     ],
+     "done": []
+    },
+    {
+     "text": "Close S3. A neighborhood is lost only if S3 is the only station in its list: E, F (1,300 people). Coverage drops by 14.8 points; the longest wait becomes 12 min.",
+     "columns": [
+      "Neighborhood",
+      "People",
+      "Stations within 8 min"
+     ],
+     "rows": [
+      [
+       "A",
+       "3,000",
+       "S1, S2"
+      ],
+      [
+       "B",
+       "2,000",
+       "S1, S2"
+      ],
+      [
+       "C",
+       "1,500",
+       "S2"
+      ],
+      [
+       "D",
+       "1,000",
+       "S2, S3"
+      ],
+      [
+       "E",
+       "800",
+       "S3"
+      ],
+      [
+       "F",
+       "500",
+       "S3"
+      ]
+     ],
+     "hi": [
+      4,
+      5
+     ],
+     "done": []
+    },
+    {
+     "text": "Rank the closures by coverage lost with randomized QuickSort, biggest loss first. The top station is the one the county can least afford to lose.",
+     "columns": [
+      "Rank",
+      "Station closed",
+      "Neighborhoods lost",
+      "Coverage drop",
+      "Longest wait after"
+     ],
+     "rows": [
+      [
+       "1",
+       "S2",
+       "C",
+       "17.0 pts",
+       "9 min"
+      ],
+      [
+       "2",
+       "S3",
+       "E, F",
+       "14.8 pts",
+       "12 min"
+      ],
+      [
+       "3",
+       "S1",
+       "none",
+       "0.0 pts",
+       "7 min"
+      ]
+     ],
+     "hi": [
+      0
+     ],
+     "done": []
+    }
+   ]
+  }
  }
 ];

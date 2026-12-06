@@ -415,7 +415,7 @@ ${closureCard(real)}`;
     const d = () => APO.dashboard && APO.dashboard.state;
     function status() {
       const S = d();
-      if (!S || !(S.engine instanceof APO.ApiClient)) return { ok: false, msg: 'Needs the server. Start it with <code>uvicorn backend.api.main:app</code>, then reload this page.' };
+      if (!S || !(S.engine instanceof APO.ApiClient)) return { ok: false, msg: 'Needs the server. In a terminal in the project folder, run <code>uvicorn backend.api.main:app</code>, then open <a href="http://localhost:8000">http://localhost:8000</a>.' };
       if (S.real) return { ok: false, msg: 'The server runs on generated counties. On "Plan stations", pick a generated county size and place stations.' };
       if (!S.run || !S.run.stations.length) return { ok: false, msg: 'Place stations on "Plan stations" first.' };
       return { ok: true, msg: `Current plan: <b>${APO.dashboard.runName(S.run)}</b>, ${S.run.stations.length} stations, ${S.map.nodes.length} neighborhoods. Change it on "Plan stations".` };

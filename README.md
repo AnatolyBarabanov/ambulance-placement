@@ -41,13 +41,13 @@ python -m pytest
 **Open the website:** double-click `frontend/index.html`. It works without a server and without internet,
 using built-in sample data and the real county data.
 
-**Start the server** (Alex's FastAPI backend) in a second terminal, then reload the page:
+**Start the server** (Alex's FastAPI backend), which also serves the website:
 
 ```bash
 uvicorn backend.api.main:app --reload
 ```
 
-The badge in the header changes to **Connected to server**. Placement on generated counties then runs in Python,
+Then open **http://localhost:8000**. The badge in the header says **Connected to server**. Placement on generated counties then runs in Python,
 and the Simulation tab can run the dispatch simulation and station-closure analysis on your own plan.
 
 **Run Anatoly's algorithms on Bello's county:**
@@ -158,4 +158,3 @@ server endpoints.
 - Montgomery County, PA, EMS station locations (county ArcGIS service)
 
 Travel times are estimated from road speed limits, not from real ambulance trips.
-

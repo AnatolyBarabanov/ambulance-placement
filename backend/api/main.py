@@ -5,6 +5,8 @@ Run from the repository root:
     python -m pip install fastapi uvicorn
     uvicorn backend.api.main:app --reload
 
+Then open http://localhost:8000 — the server also serves the website (frontend/).
+
 /health, /map, /place and /travel-from use Bello's graph code and Anatoly's placement code.
 /simulate and /resilience come from Alex's routes in analysis_routes.py.
 """
@@ -12,9 +14,11 @@ Run from the repository root:
 import math
 import time
 from functools import lru_cache
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from backend.api.analysis_routes import router as analysis_router
@@ -160,3 +164,10 @@ def travel_from(req: TravelRequest):
 # ---------------------------------------------------------------- Alex: /simulate and /resilience
 
 app.include_router(analysis_router)
+
+# ---------------------------------------------------------------- the website
+# Mounted last, so the API routes above are matched first. Opening http://localhost:8000
+# shows the site, and the site talks to this same server (no browser cross-origin issues).
+FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
+if FRONTEND.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="website")
