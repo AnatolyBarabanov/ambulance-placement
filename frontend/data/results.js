@@ -752,6 +752,67 @@ APO.RESULTS = {
    ],
    "source": "this run"
   },
+  "test_api": {
+   "owner": "Alex",
+   "cases": [
+    {
+     "group": "",
+     "name": "test_health",
+     "status": "passed"
+    },
+    {
+     "group": "",
+     "name": "test_cors_allows_every_origin",
+     "status": "passed"
+    },
+    {
+     "group": "",
+     "name": "test_cors_preflight",
+     "status": "passed"
+    },
+    {
+     "group": "",
+     "name": "test_map_format",
+     "status": "passed"
+    },
+    {
+     "group": "",
+     "name": "test_map_is_the_same_for_the_same_seed",
+     "status": "passed"
+    },
+    {
+     "group": "",
+     "name": "test_travel_from",
+     "status": "passed"
+    },
+    {
+     "group": "",
+     "name": "test_simulate",
+     "status": "passed"
+    },
+    {
+     "group": "",
+     "name": "test_simulate_same_rng_seed_gives_same_result",
+     "status": "passed"
+    },
+    {
+     "group": "",
+     "name": "test_simulate_rejects_unknown_station",
+     "status": "passed"
+    },
+    {
+     "group": "",
+     "name": "test_resilience",
+     "status": "passed"
+    },
+    {
+     "group": "",
+     "name": "test_resilience_rejects_empty_station_list",
+     "status": "passed"
+    }
+   ],
+   "source": "this run"
+  },
   "test_graph": {
    "owner": "Bello",
    "cases": [
@@ -1518,7 +1579,7 @@ APO.RESULTS = {
      "status": "passed"
     }
    ],
-   "source": "Bello's saved test log"
+   "source": "this run"
   }
  },
  "real": {
@@ -1564,7 +1625,7 @@ APO.RESULTS = {
     "name": "Reach the most people",
     "tech": "greedy maximal coverage",
     "owner": "Anatoly",
-    "ms": 159.3,
+    "ms": 167.2,
     "metrics": {
      "people": 867573,
      "covered_pct": 99.9,
@@ -1599,7 +1660,7 @@ APO.RESULTS = {
     "name": "Help the worst-served area",
     "tech": "greedy p-center",
     "owner": "Bello",
-    "ms": 16.6,
+    "ms": 14.8,
     "metrics": {
      "people": 867573,
      "covered_pct": 98.7,
