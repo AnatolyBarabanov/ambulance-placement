@@ -416,9 +416,9 @@ ${closureCard(real)}`;
     function status() {
       const S = d();
       if (!S || !(S.engine instanceof APO.ApiClient)) return { ok: false, msg: 'Needs the server. In a terminal in the project folder, run <code>uvicorn backend.api.main:app</code>, then open <a href="http://localhost:8000">http://localhost:8000</a>.' };
-      if (S.real) return { ok: false, msg: 'The server runs on generated counties. On "Plan stations", pick a generated county size and place stations.' };
       if (!S.run || !S.run.stations.length) return { ok: false, msg: 'Place stations on "Plan stations" first.' };
-      return { ok: true, msg: `Current plan: <b>${APO.dashboard.runName(S.run)}</b>, ${S.run.stations.length} stations, ${S.map.nodes.length} neighborhoods. Change it on "Plan stations".` };
+      const where = S.real ? 'in Montgomery County' : `on a generated county of ${S.map.nodes.length} neighborhoods`;
+      return { ok: true, msg: `Current plan: <b>${APO.dashboard.runName(S.run)}</b>, ${S.run.stations.length} stations ${where}. Change it on "Plan stations".` };
     }
     function showStatus() {
       const st = status();
@@ -435,18 +435,20 @@ ${closureCard(real)}`;
       btn.disabled = true;
       btn.textContent = 'Running…';
       const traffic = $('simTraffic').value;
+      const county = S.real ? 'real' : 'generated';
+      const stationName = (id) => (S.map.nodes[id] && S.map.nodes[id].name) || (S.real ? `New site (block group #${id})` : `Station at neighborhood #${id}`);
       try {
         const [sim, closure] = await Promise.all([
           S.engine.simulate({ stations: S.run.stations, ambulances_per_station: +$('simAmb').value, calls: +$('simCalls').value,
-            traffic, rng_seed: 1, mean_gap: +$('simGap').value }),
-          S.engine.resilience({ stations: S.run.stations, T: S.run.T, traffic }),
+            traffic, rng_seed: 1, mean_gap: +$('simGap').value, county }),
+          S.engine.resilience({ stations: S.run.stations, T: S.run.T, traffic, county }),
         ]);
         const overloaded = sim.waited > sim.calls / 2;
         $('liveResult').innerHTML = `${overloaded ? `<p class="error">More calls than these ambulances can handle: ${sim.waited.toLocaleString()} of ${sim.calls.toLocaleString()} callers waited, and the waiting line keeps growing. Add ambulances or stations, or choose fewer calls.</p>` : ''}
           ${simStats(sim)}
           <h4>Response times</h4>${histogramBars([sim], ['This plan'])}
           <h4>If one station closes <small class="muted">(${closure.baseline.coverage.toFixed(1)}% reached in time now)</small></h4>
-          ${closureTable(closure.ranking.map((x) => ({ ...x, name: 'Station at neighborhood #' + x.station, people_lost: x.areas_lost.reduce((sum, v) => sum + S.map.nodes[v].population, 0) })), closure.baseline)}`;
+          ${closureTable(closure.ranking.map((x) => ({ ...x, name: stationName(x.station), people_lost: x.areas_lost.reduce((sum, v) => sum + S.map.nodes[v].population, 0) })), closure.baseline)}`;
       } catch (e) {
         $('liveResult').innerHTML = `<p class="error">The server could not run this: ${e.message}</p>`;
       } finally {

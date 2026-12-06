@@ -7,9 +7,10 @@
  *   POST /place  { algorithm, T, p, traffic, n, seed }
  *                                                  → { algorithm, stations[], districtOf[]|null, notCoverable[], runtimeMs }
  *   POST /travel-from { node_id, traffic, n, seed } → { minutes: [number|null, ...] }   (null = unreachable)
- *   POST /simulate { stations, ambulances_per_station, calls, traffic, rng_seed, mean_gap, n, seed }
+ *   POST /simulate { stations, ambulances_per_station, calls, traffic, rng_seed, mean_gap, county, n, seed }
  *                                                  → { calls, waited, unserved, median_min, p90_min, histogram[], runtimeMs }
- *   POST /resilience { stations, T, traffic, n, seed } → { baseline: {coverage, worst}, ranking: [...] }
+ *   POST /resilience { stations, T, traffic, county, n, seed } → { baseline: {coverage, worst}, ranking: [...] }
+ *   county is "generated" (n, seed) or "real" (Montgomery County, from frontend/data/montgomery.js)
  *
  * traffic is "normal" or "rush". algorithm is "setcover" | "maxcover" | "pcenter" | "kruskal".
  */
@@ -62,11 +63,11 @@
     }
 
     /** Alex's station closure analysis: remove each station in turn, biggest loss first. */
-    async resilience({ stations, T, traffic }) {
+    async resilience({ stations, T, traffic, county }) {
       return fetchJson(`${this.base}/resilience`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ stations, T, traffic, n: this.n, seed: this.seed }),
+        body: JSON.stringify({ stations, T, traffic, county, n: this.n, seed: this.seed }),
       }, 60000);
     }
 

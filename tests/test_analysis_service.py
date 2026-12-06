@@ -111,3 +111,20 @@ def test_bad_input_is_rejected():
     assert raises_value_error(run_simulation, stations, 0, 10, "normal", 100, 42, 1)
     assert raises_value_error(run_simulation, stations, 1, 0, "normal", 100, 42, 1)
     assert raises_value_error(run_simulation, [99999], 1, 10, "normal", 100, 42, 1)
+
+
+def test_real_county_matches_today_numbers():
+    # Same data the website uses: today's 40 stations reach 97.2% of people within 8 minutes.
+    from backend.api.analysis_service import get_real_county
+
+    today = get_real_county()["today"]
+    result = run_resilience(today, 8, "normal", 500, 42, county="real")
+    assert result["baseline"]["coverage"] == 97.2
+    assert len(result["ranking"]) == 40
+
+    sim = run_simulation(today, 1, 500, "normal", 500, 42, 1, 5.0, county="real")
+    assert sim["calls"] == 500
+
+
+def test_real_county_rejects_a_non_site():
+    assert raises_value_error(run_resilience, [99999], 8, "normal", 500, 42, county="real")

@@ -26,6 +26,7 @@ class SimulateRequest(BaseModel):
     seed: int = 42
     rng_seed: int = 1
     mean_gap: float = 15.0
+    county: str = "generated"  # or "real" for Montgomery County
 
 
 class ResilienceRequest(BaseModel):
@@ -34,6 +35,7 @@ class ResilienceRequest(BaseModel):
     traffic: str = "normal"
     n: int = 500
     seed: int = 42
+    county: str = "generated"  # or "real" for Montgomery County
 
 
 @router.post("/simulate")
@@ -50,6 +52,7 @@ def simulate_endpoint(body: SimulateRequest):
             body.seed,
             body.rng_seed,
             body.mean_gap,
+            body.county,
         )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
@@ -66,6 +69,7 @@ def resilience_endpoint(body: ResilienceRequest):
             body.traffic,
             body.n,
             body.seed,
+            body.county,
         )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
