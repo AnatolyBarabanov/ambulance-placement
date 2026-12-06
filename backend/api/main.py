@@ -88,16 +88,66 @@ def health():
     return {"status": "ok"}
 
 
-MAP_UNITS = 900  # the website draws the county in a 900 x 900 box
+MAP_WIDTH, MAP_HEIGHT = 1000, 640  # the website draws generated counties in this box
+MAP_PAD = 30                       # space between the county outline and the edge of the box
+OUTLINE_MARGIN = 22                # how far the outline sits outside the outermost neighborhoods
+
+
+def _convex_hull(points):
+    """Monotone chain convex hull, counter-clockwise."""
+    pts = sorted(set(points))
+    if len(pts) < 3:
+        return pts
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    lower, upper = [], []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
+
+
+def _county_outline(points):
+    """A rounded outline around the neighborhoods: hull, pushed outward, then smoothed (Chaikin)."""
+    hull = _convex_hull(points)
+    cx = sum(p[0] for p in hull) / len(hull)
+    cy = sum(p[1] for p in hull) / len(hull)
+    ring = []
+    for x, y in hull:
+        d = math.hypot(x - cx, y - cy) or 1
+        ring.append((x + (x - cx) / d * OUTLINE_MARGIN, y + (y - cy) / d * OUTLINE_MARGIN))
+    for _ in range(3):
+        smooth = []
+        for k, a in enumerate(ring):
+            b = ring[(k + 1) % len(ring)]
+            smooth.append((0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]))
+            smooth.append((0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]))
+        ring = smooth
+    return ring
 
 
 @app.get("/map")
 def get_map(n: int = 500, seed: int = 42):
-    """The county in the website's format: drawing units instead of km, plus road-connected groups."""
+    """The county in the website's format: drawing units instead of km, an outline, road-connected groups."""
     c = county(n, seed)
-    size_km = c.map.get("county_size_km", 30)
-    scale = MAP_UNITS / size_km
-    nodes = [{**v, "x": v["x"] * scale, "y": v["y"] * scale} for v in c.nodes]
+
+    # Fit the neighborhoods (plus the outline margin) into the website's drawing box.
+    xs = [v["x"] for v in c.nodes]
+    ys = [v["y"] for v in c.nodes]
+    span_x = (max(xs) - min(xs)) or 1
+    span_y = (max(ys) - min(ys)) or 1
+    room = 2 * (MAP_PAD + OUTLINE_MARGIN)
+    scale = min((MAP_WIDTH - room) / span_x, (MAP_HEIGHT - room) / span_y)  # drawing units per km
+    off_x = (MAP_WIDTH - span_x * scale) / 2 - min(xs) * scale
+    off_y = (MAP_HEIGHT - span_y * scale) / 2 - min(ys) * scale
+    nodes = [{**v, "x": round(v["x"] * scale + off_x, 2), "y": round(v["y"] * scale + off_y, 2)} for v in c.nodes]
 
     component_of = [-1] * len(c.nodes)
     groups = sorted(bfs_components(c.adj["normal"]), key=len, reverse=True)  # group 0 = the largest
@@ -105,12 +155,13 @@ def get_map(n: int = 500, seed: int = 42):
         for v in group:
             component_of[v] = number
 
+    outline = _county_outline([(v["x"], v["y"]) for v in nodes])
     return {
         "seed": seed,
-        "width": MAP_UNITS,
-        "height": MAP_UNITS,
+        "width": MAP_WIDTH,
+        "height": MAP_HEIGHT,
         "milesPerUnit": 0.621371 / scale,
-        "boundary": [[0, 0], [MAP_UNITS, 0], [MAP_UNITS, MAP_UNITS], [0, MAP_UNITS]],
+        "boundary": [[round(x, 1), round(y, 1)] for x, y in outline],
         "nodes": nodes,
         "edges": c.map["roads"],
         "componentOf": component_of,
