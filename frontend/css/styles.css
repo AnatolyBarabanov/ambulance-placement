@@ -391,6 +391,17 @@ table.cmp td.empty { color: var(--empty); }
 /* A method that can't be used right now (e.g. districts on the real county) */
 .method.disabled { opacity: 0.5; cursor: not-allowed; }
 
+/* "Put vulnerable residents first": a sub-option that belongs to "Reach the most people" */
+.suboption {
+  display: flex; gap: 9px; align-items: flex-start; margin: -2px 0 2px 22px; padding: 8px 10px;
+  border-left: 2px solid var(--action); background: var(--action-soft); border-radius: 0 8px 8px 0; cursor: pointer;
+}
+.suboption.hidden { display: none; }
+.suboption input { margin: 3px 0 0; accent-color: var(--action); }
+.suboption b { display: block; font-size: 13.5px; }
+.suboption small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.stat .vuln-line { display: block; margin-top: 1px; }
+
 
 /* ---------------- Explanations: small "i" with a hover note ---------------- */
 .info {
@@ -499,3 +510,21 @@ ul.tests li.failed .mark { color: var(--signal); }
 
 .detail-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
 .detail.right { left: auto; right: 10px; }
+
+/* ---------------- Station closure and simulation (Alex's results) ---------------- */
+.closure-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.closure-grid h4 { margin: 4px 0 4px; font-size: 15px; }
+.card h4 { margin: 18px 0 8px; font-size: 15px; }
+table.data td small { display: block; color: var(--muted); font-size: 12px; }
+.hist-key { display: flex; gap: 18px; margin: 4px 0 10px; font-size: 13px; color: var(--muted); }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.swatch.s0 { background: var(--s0); } .swatch.s1 { background: var(--s1); }
+.hist { max-width: 760px; }
+.hist-row { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.hist-row:last-child { border-bottom: 0; }
+.hist-bars .bar-row { grid-template-columns: 1fr 56px; margin: 2px 0; }
+.live-form { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; margin: 10px 0 6px; }
+.live-form .field { margin: 0; min-width: 160px; }
+.live-form select { width: 100%; }
+p.error { color: var(--signal); font-weight: 600; }
+@media (max-width: 1100px) { .closure-grid { grid-template-columns: 1fr; } }

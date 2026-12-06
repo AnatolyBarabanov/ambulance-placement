@@ -11,3 +11,6 @@ networkx
 shapely
 pyproj
 pytest
+fastapi
+uvicorn
+httpx

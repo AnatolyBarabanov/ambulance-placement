@@ -118,6 +118,17 @@ def test_toy_max_coverage_follows_population():
     assert greedy_max_coverage(TOY_IDS, TOY_SITES, TOY_DIST, 8, 1, [1] * 6) == [10]
 
 
+def test_toy_vulnerability_weighting_changes_the_pick():
+    # Same people everywhere, but C and F are mostly older or uninsured residents.
+    population = [1000] * 6
+    vulnerability = [0.05, 0.05, 0.40, 0.05, 0.05, 0.40]
+    vulnerable = [pop * vul for pop, vul in zip(population, vulnerability)]
+    # Counting everyone: every site covers 3000 people, the tie goes to site 10 {A,B,D}.
+    assert greedy_max_coverage(TOY_IDS, TOY_SITES, TOY_DIST, 8, 1, population) == [10]
+    # Counting vulnerable residents: site 12 {B,C,F} reaches 50+400+400 = 850, the most.
+    assert greedy_max_coverage(TOY_IDS, TOY_SITES, TOY_DIST, 8, 1, vulnerable) == [12]
+
+
 def test_toy_set_cover_reports_unreachable():
     cover = {10: {0, 1}, 11: {1, 2}}
     stations, not_coverable = greedy_set_cover([0, 1, 2, 3], [10, 11], dist_from_cover(cover, 4), T=8)

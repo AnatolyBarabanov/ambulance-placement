@@ -39,14 +39,31 @@ python -m pytest
 ```
 
 **Open the website:** double-click `frontend/index.html`. It works without a server and without internet,
-using built-in sample data and the real county data. When Alex's server is running on `http://localhost:8000`,
-the badge in the header changes to **Connected to server**.
+using built-in sample data and the real county data.
+
+**Start the server** (Alex's FastAPI backend) in a second terminal, then reload the page:
+
+```bash
+uvicorn backend.api.main:app --reload
+```
+
+The badge in the header changes to **Connected to server**. Placement on generated counties then runs in Python,
+and the Simulation tab can run the dispatch simulation and station-closure analysis on your own plan.
 
 **Run Anatoly's algorithms on Bello's county:**
 
 ```bash
 python -m scripts.run_together            # 8-minute target, 5 stations
 python -m scripts.run_together 10 12      # 10-minute target, 12 stations
+```
+
+**Speed tests and website data** (after changing code or data):
+
+```bash
+python -m experiments.runtime              # Bello's algorithms (rewrites the CSV)
+python -m experiments.runtime_placement    # Anatoly's algorithms (adds its rows to the same CSV)
+python -m experiments.run_alex_runtime     # Alex's algorithms (adds its rows to the same CSV)
+python -m scripts.make_results_data        # rebuilds frontend/data/results.js (about a minute)
 ```
 
 More detail: [GRAPH_SETUP.md](GRAPH_SETUP.md) (Bello's graph algorithms and real data),
@@ -57,12 +74,12 @@ More detail: [GRAPH_SETUP.md](GRAPH_SETUP.md) (Bello's graph algorithms and real
 
 | Tab | What it shows |
 | --- | --- |
-| Plan stations | Map of the county shaded by response time. Pick a goal and a method, place stations, drag a station to any neighborhood, click a station to see the roads its ambulances take. Compare two plans side by side, export PNG or CSV. |
+| Plan stations | Map of the county shaded by response time. Pick a goal and a method (optionally putting older and uninsured residents first), place stations, drag a station to any neighborhood, click a station to see the roads its ambulances take. Compare two plans side by side, export PNG or CSV. |
 | How the algorithms work | A card for each algorithm with a small step-by-step example. |
-| Simulation | Ambulance dispatch simulation (needs Alex's server). |
-| Speed tests | Measured running times compared with the theoretical complexity. |
+| Simulation | Ambulance dispatch simulation: today's stations vs. our plan on the real county, and a live run on your own plan when the server is running. |
+| Speed tests | Measured running times of every algorithm compared with its theoretical complexity. |
 | Tests | Results of all automated tests. |
-| Analysis | Today's real stations vs. our algorithms, city/suburb/countryside breakdown, trade-off curve. |
+| Analysis | Today's real stations vs. our algorithms, city/suburb/countryside breakdown, trade-off curve, vulnerability weighting, which station matters most if one closes. |
 | About | Project summary, team and data sources. |
 
 Light and dark themes are included.
@@ -96,20 +113,31 @@ Light and dark themes are included.
 
 - Greedy set cover needs **28 stations** to reach everyone within 8 minutes.
 - Rural coverage rises from **75.7%** today to **98.2%** with optimized stations.
+- Vulnerability weighting matters when stations are scarce: with 5 stations it reaches 54.0% of older and uninsured
+  residents instead of 50.8%, for 0.9 points less total coverage. It helped in 4 of 6 station budgets tested;
+  greedy is approximate, so it is not guaranteed to win every time.
 - Trade-off curve with 15 stations: from 85.2% covered / 10.4 min worst-10% average (fairest)
   to 93.8% / 13.0 min (most coverage), with 93.3% / 11.0 min as a strong middle plan.
+- Station closure: closing the single most important station today (Volunteer Medical Service Corps of Lower Merion
+  and Narberth) leaves 56,245 people outside 8 minutes; in the max-coverage plan the worst closure affects 38,277.
+- Dispatch simulation: today's stations respond faster than the max-coverage plan (half of calls within 3.8 vs.
+  5.0 min, one ambulance per station, a call every 5 minutes). Max coverage spreads stations to reach the edges,
+  while today's stations sit near most calls: coverage and response time under load are different goals.
 
 ## Repository structure
 
 ```
 backend/
+  analysis/       Alex: heap simulation, hash coverage index, closest pair, QuickSort, median-of-medians, station closure
+  api/            Alex: FastAPI server (main.py, analysis_routes.py, analysis_service.py)
   graph/          Bello: generator, BFS/DFS, Dijkstra, p-center
   placement/      Anatoly: set cover, max coverage, Kruskal districts, trade-off, brute force
 data/             Bello: real county scripts, raw and processed data, sample_map_500.json
-experiments/      Bello: runtime experiments, visualizations, results
+experiments/      runtime experiments for everyone's algorithms, Bello's visualizations, results
 frontend/         Anatoly: the website (HTML/CSS/JS, no build step)
 scripts/          Anatoly: builds the website's data files, run_together.py
-tests/            test_graph.py (Bello), test_placement.py (Anatoly), test_real_county.py (Bello)
+tests/            test_graph.py and test_real_county.py (Bello), test_placement.py (Anatoly),
+                  test_analysis.py, test_analysis_service.py and test_api.py (Alex)
 ```
 
 ## Tests
@@ -118,8 +146,9 @@ tests/            test_graph.py (Bello), test_placement.py (Anatoly), test_real_
 python -m pytest
 ```
 
-149 tests: 28 for the graph algorithms, 42 for the placement algorithms (including brute-force checks of the
-greedy guarantees) and 79 for the real county data.
+216 tests: 28 for the graph algorithms, 43 for the placement algorithms (including brute-force checks of the
+greedy guarantees), 79 for the real county data, 51 for the simulation and analysis algorithms and 15 for the
+server endpoints.
 
 ## Data sources
 

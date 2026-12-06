@@ -1430,7 +1430,7 @@ APO.ALGORITHM_CARDS = [
   "output": "The closest pair and its distance",
   "design": "Sort by x, split in half, solve each half, then check the narrow strip around the split line.",
   "complexity": "O(n log n); T(n) = 2T(n/2) + O(n)",
-  "file": "backend/simulation/closest_pair.py",
+  "file": "backend/analysis/closest_pair.py",
   "example": {
    "title": "8 stations",
    "kind": "graph",
@@ -1575,7 +1575,7 @@ APO.ALGORITHM_CARDS = [
   "output": "Sorted list",
   "design": "Pick a pivot, partition into smaller and larger, sort each side.",
   "complexity": "O(n log n) expected, O(n²) worst case",
-  "file": "backend/simulation/quicksort.py",
+  "file": "backend/analysis/quicksort.py",
   "example": {
    "title": "8 response times",
    "kind": "array",
@@ -1803,7 +1803,7 @@ APO.ALGORITHM_CARDS = [
   "output": "The k-th smallest value",
   "design": "Groups of 5 → median of medians as pivot → partition → recurse into one side only.",
   "complexity": "O(n) worst case",
-  "file": "backend/simulation/select.py",
+  "file": "backend/analysis/selection.py",
   "example": {
    "title": "15 response times, find the median",
    "kind": "array",
@@ -1968,11 +1968,11 @@ APO.ALGORITHM_CARDS = [
   "owner": "Alex",
   "lecture": "Lecture 10 · Hash tables",
   "problem": "Answer 'which neighborhoods does this site reach?' and 'which sites reach this neighborhood?' instantly.",
-  "input": "Travel times, target T",
-  "output": "Two dictionaries",
-  "design": "Build both dictionaries once, then look up in O(1).",
-  "complexity": "O(k · n) to build, O(1) per lookup",
-  "file": "backend/simulation/coverage_index.py",
+  "input": "Stations, travel times, target T",
+  "output": "A dictionary: neighborhood → stations that reach it in time",
+  "design": "Build the dictionary once; afterwards 'who covers this neighborhood?' is one lookup.",
+  "complexity": "O(s · n) to build, O(1) per lookup on average",
+  "file": "backend/analysis/coverage_index.py",
   "example": null
  },
  {
@@ -1981,11 +1981,11 @@ APO.ALGORITHM_CARDS = [
   "owner": "Alex",
   "lecture": "Lecture 10 · Heaps",
   "problem": "Test a placement with random emergency calls, where busy ambulances can't respond.",
-  "input": "Stations, travel times, number of calls",
-  "output": "Response time of every call",
-  "design": "Events (call arrives, ambulance free) in a min-heap ordered by time; send the nearest free ambulance.",
-  "complexity": "O(m log m + m · k) for m calls",
-  "file": "backend/simulation/dispatch.py",
+  "input": "Stations, ambulances per station, number of calls, travel times, population",
+  "output": "Calls that waited, median and 90th-percentile response time, histogram",
+  "design": "Events (call arrives, ambulance returns) in a min-heap ordered by time. A call goes to the nearest station with a free ambulance, or waits in line.",
+  "complexity": "O(c log c + c · s) for c calls and s stations",
+  "file": "backend/analysis/event_sim.py",
   "example": null
  },
  {
@@ -1996,9 +1996,9 @@ APO.ALGORITHM_CARDS = [
   "problem": "Which station would hurt most if it closed?",
   "input": "Stations, travel times",
   "output": "Stations ranked by loss in coverage and worst time",
-  "design": "Remove each station in turn, re-evaluate, rank the losses with QuickSort.",
-  "complexity": "O(p² · n)",
-  "file": "backend/simulation/resilience.py",
+  "design": "Build the coverage index once; a neighborhood is lost when the closed station is the only one covering it. Each area remembers its closest and second-closest station for the new worst time. Rank with QuickSort.",
+  "complexity": "O(s · n + s log s)",
+  "file": "backend/analysis/resilience.py",
   "example": null
  }
 ];

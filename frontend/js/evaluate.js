@@ -28,15 +28,19 @@
     let reachPop = 0;
     let weighted = 0;
     let worst = 0;
+    let vulnTotal = 0; // "vulnerable residents" = people × share who are older or uninsured
+    let vulnCovered = 0;
     const reachTimes = [];
     for (const node of map.nodes) {
       totalPop += node.population;
+      const vw = node.population * (node.vulnerability || 0);
+      vulnTotal += vw;
       const r = resp[node.id];
       if (!Number.isFinite(r)) continue;
       reachPop += node.population;
       weighted += r * node.population;
       if (r > worst) worst = r;
-      if (r <= T) coveredPop += node.population;
+      if (r <= T) { coveredPop += node.population; vulnCovered += vw; }
       reachTimes.push(r);
     }
 
@@ -56,6 +60,7 @@
     const metrics = {
       stations: stations.length,
       coveredPct: totalPop ? (100 * coveredPop) / totalPop : 0,
+      vulnPct: vulnTotal ? (100 * vulnCovered) / vulnTotal : NaN,
       avg: reachPop ? weighted / reachPop : NaN,
       worst,
       median: APO.percentile(reachTimes, 50),

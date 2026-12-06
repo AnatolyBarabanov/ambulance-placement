@@ -49,7 +49,7 @@
       return this.distOf(site, traffic);
     }
 
-    async place({ algorithm, T, p, traffic, mainIds }) {
+    async place({ algorithm, T, p, traffic, mainIds, vulnerable }) {
       if (algorithm === 'kruskal') {
         throw new Error('"Split into districts" needs roads between every pair of neighborhoods, which the real data does not include. Use a generated county for districts.');
       }
@@ -57,11 +57,12 @@
       const distOf = (s) => this.distOf(s, t);
       const ids = Array.from(mainIds);
       const population = this.data.nodes.map((v) => v.population);
+      const weight = vulnerable ? this.data.nodes.map((v) => v.population * (v.vulnerability || 0)) : population;
 
       const t0 = performance.now();
       let result;
       if (algorithm === 'setcover') result = APO.greedySetCover(ids, this.siteIds, distOf, T);
-      else if (algorithm === 'maxcover') result = APO.greedyMaxCoverage(ids, this.siteIds, distOf, T, p, population);
+      else if (algorithm === 'maxcover') result = APO.greedyMaxCoverage(ids, this.siteIds, distOf, T, p, weight);
       else if (algorithm === 'pcenter') result = APO.greedyPCenter(ids, this.siteIds, distOf, p);
       else throw new Error('Unknown method ' + algorithm);
       const runtimeMs = performance.now() - t0;

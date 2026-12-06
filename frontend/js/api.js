@@ -7,6 +7,9 @@
  *   POST /place  { algorithm, T, p, traffic, n, seed }
  *                                                  → { algorithm, stations[], districtOf[]|null, notCoverable[], runtimeMs }
  *   POST /travel-from { node_id, traffic, n, seed } → { minutes: [number|null, ...] }   (null = unreachable)
+ *   POST /simulate { stations, ambulances_per_station, calls, traffic, rng_seed, mean_gap, n, seed }
+ *                                                  → { calls, waited, unserved, median_min, p90_min, histogram[], runtimeMs }
+ *   POST /resilience { stations, T, traffic, n, seed } → { baseline: {coverage, worst}, ranking: [...] }
  *
  * traffic is "normal" or "rush". algorithm is "setcover" | "maxcover" | "pcenter" | "kruskal".
  */
@@ -41,12 +44,30 @@
       return fetchJson(`${this.base}/map?n=${n}&seed=${seed}`);
     }
 
-    async place({ algorithm, T, p, traffic }) {
+    async place({ algorithm, T, p, traffic, vulnerable }) {
       return fetchJson(`${this.base}/place`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ algorithm, T, p, traffic, n: this.n, seed: this.seed }),
+        body: JSON.stringify({ algorithm, T, p, traffic, vulnerable: !!vulnerable, n: this.n, seed: this.seed }),
       });
+    }
+
+    /** Alex's heap event simulation on the current generated county. */
+    async simulate(options) {
+      return fetchJson(`${this.base}/simulate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...options, n: this.n, seed: this.seed }),
+      }, 60000);
+    }
+
+    /** Alex's station closure analysis: remove each station in turn, biggest loss first. */
+    async resilience({ stations, T, traffic }) {
+      return fetchJson(`${this.base}/resilience`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stations, T, traffic, n: this.n, seed: this.seed }),
+      }, 60000);
     }
 
     async travelFrom(nodeId, traffic) {

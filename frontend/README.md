@@ -26,9 +26,10 @@ URL options:
   **drag a station onto any neighborhood** to recalculate (becomes "Manual", with Undo).
 - Four summary tiles for the current run; Compare Placements with Save as A / Save as B (better value in green).
 - Exports: map as PNG, per-neighborhood results as CSV, comparison as CSV.
+- **Put vulnerable residents first** (under "Reach the most people"): weights each neighborhood by its older and uninsured residents (Bello's Census data on the real county, same ranges as his generator on generated ones). The tiles, comparison table and area table show the share of vulnerable residents reached.
 - Light, public-health design with a matching dark theme (button in the top-right corner, remembered between visits): red only for stations and slow areas, plain-language labels, advanced settings folded away.
 
-"How the algorithms work" has a card and a step-by-step toy example for each algorithm. **Speed tests** (Bello's runtime measurements vs. theory), **Tests** (all automated test results) and **Analysis** (today's real stations vs. our algorithms, city/suburb/countryside breakdown, trade-off curve) are drawn from `data/results.js`, made by `scripts/make_results_data.py` (run it from the repo root after tests or data change; it takes about a minute). Simulation waits for Alex's server. Charts are simple SVG drawn by `js/charts.js`, so the site needs no internet.
+"How the algorithms work" has a card and a step-by-step toy example for each algorithm. **Speed tests** (Bello's and Anatoly's runtime measurements vs. theory), **Tests** (all automated test results) and **Analysis** (today's real stations vs. our algorithms, city/suburb/countryside breakdown, trade-off curve, vulnerability weighting at 5–20 stations) are drawn from `data/results.js`, made by `scripts/make_results_data.py` (run it from the repo root after tests or data change; it takes about a minute). Simulation waits for Alex's server. Charts are simple SVG drawn by `js/charts.js`, so the site needs no internet.
 
 ## Real county: Montgomery County, PA
 

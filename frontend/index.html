@@ -90,6 +90,8 @@
                 <span><b>Fewest stations to reach everyone</b><small>Greedy set cover. Picks its own number of stations.</small></span></label>
               <label class="method"><input type="radio" name="algo" value="maxcover" />
                 <span><b>Reach the most people</b><small>Greedy maximal coverage</small></span></label>
+              <label class="suboption hidden" id="vulnRow"><input type="checkbox" id="cfgVuln" />
+                <span><b>Put vulnerable residents first</b><small>Counts older and uninsured residents instead of everyone</small></span></label>
               <label class="method"><input type="radio" name="algo" value="pcenter" checked />
                 <span><b>Help the worst-served area</b><small>Greedy p-center</small></span></label>
               <label class="method"><input type="radio" name="algo" value="kruskal" />
@@ -128,6 +130,7 @@
               <span class="stat-label">People reached in time <span class="info" data-tip="Share of residents an ambulance can reach within the time goal you picked.">i</span></span>
               <b id="kpiCov">—</b>
               <small id="kpiCovSub"></small>
+              <small class="vuln-line" id="kpiVuln"></small>
             </div>
             <div class="stat">
               <span class="stat-label">Average response <span class="info" data-tip="Average minutes for an ambulance to arrive, weighted by how many people live in each neighborhood.">i</span></span>

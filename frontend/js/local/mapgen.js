@@ -4,7 +4,7 @@
  * Builds a county with a dense urban core, suburbs and sparse rural edges.
  * Output follows the team's shared Map format:
  *   { seed, width, height, boundary:[[x,y]...],
- *     nodes: [{id, x, y, population, area, is_candidate}],
+ *     nodes: [{id, x, y, population, area, is_candidate, vulnerability}],
  *     edges: [{u, v, minutes, rush_minutes}] }
  *
  * The same seed always produces the same map, so results are repeatable.
@@ -149,6 +149,19 @@
       addEdge(a, b);
       nodes[a].is_candidate = false;
       nodes[b].is_candidate = false;
+    }
+
+    // 5. Vulnerability: share of older and uninsured residents (0–1), higher in the countryside,
+    //    with the same ranges as Bello's generator.py. A separate random stream keeps the
+    //    rest of the map identical to before this was added.
+    const vrng = makeRng(seed * 7919 + 1);
+    const RANGE = { urban: { elderly: [0.08, 0.18], uninsured: [0.05, 0.15] },
+                    suburban: { elderly: [0.10, 0.22], uninsured: [0.03, 0.12] },
+                    rural: { elderly: [0.18, 0.35], uninsured: [0.10, 0.25] } };
+    const pick = ([lo, hi]) => lo + vrng() * (hi - lo);
+    for (const node of nodes) {
+      const r = RANGE[node.area];
+      node.vulnerability = +((pick(r.elderly) + pick(r.uninsured)) / 2).toFixed(3);
     }
 
     for (const node of nodes) delete node._t;

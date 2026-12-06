@@ -39,6 +39,8 @@
       traffic: document.querySelector('input[name="traffic"]:checked').value,
       ambulances: +$('cfgAmb').value,
       algorithm: document.querySelector('input[name="algo"]:checked').value,
+      // Only "Reach the most people" uses weights, so the option only counts there.
+      vulnerable: $('cfgVuln').checked && document.querySelector('input[name="algo"]:checked').value === 'maxcover',
       overlays: {
         districts: $('ovDistricts').checked,
         slowest: $('ovSlowest').checked,
@@ -64,6 +66,7 @@
       sel.disabled = false;
     }
     $('pLabel').textContent = algorithm === 'kruskal' ? 'Number of districts' : 'Number of stations';
+    $('vulnRow').classList.toggle('hidden', algorithm !== 'maxcover');
   }
 
   function markStale() {
@@ -79,6 +82,7 @@
       c.algorithm !== S.run.algorithm ||
       (c.algorithm !== 'setcover' && c.p !== S.run.p) ||
       (c.traffic === 'rush') !== (S.run.placedWith === 'rush') ||
+      c.vulnerable !== !!S.run.vulnerable ||
       ((c.algorithm === 'setcover' || c.algorithm === 'maxcover') && c.T !== S.run.T);
     hint.textContent = changed ? 'Settings changed. Press "Place stations" to update the map.' : '';
     hint.classList.toggle('stale', changed);
@@ -148,9 +152,10 @@
     const placedWith = c.traffic === 'rush' ? 'rush' : 'normal';
     setBusy(true, 'Placing stations…');
     try {
-      const pl = await eng().place({ algorithm: c.algorithm, T: c.T, p: c.p, traffic: placedWith, mainIds: S.mainIds });
+      const pl = await eng().place({ algorithm: c.algorithm, T: c.T, p: c.p, traffic: placedWith, mainIds: S.mainIds, vulnerable: c.vulnerable });
       S.run = {
         algorithm: c.algorithm,
+        vulnerable: c.vulnerable,
         stations: pl.stations.slice(),
         districtOf: pl.districtOf,
         runtimeMs: pl.runtimeMs,
@@ -255,11 +260,14 @@
       const avg = group.reduce((sum, v) => sum + S.ev.resp[v.id] * v.population, 0) / people;
       const worst = Math.max(...group.map((v) => S.ev.resp[v.id]));
       const pct = (100 * reached) / people;
+      const vTotal = group.reduce((sum, v) => sum + v.population * (v.vulnerability || 0), 0);
+      const vReached = group.reduce((sum, v) => sum + (S.ev.resp[v.id] <= T ? v.population * (v.vulnerability || 0) : 0), 0);
+      const vPct = vTotal ? (100 * vReached) / vTotal : NaN;
       rows += `<tr><td>${a[0].toUpperCase() + a.slice(1)}</td><td>${people.toLocaleString()}</td>
-        <td class="${pct < 90 ? 'low' : ''}">${pct.toFixed(1)}%</td><td>${fmtMin(avg)}</td><td>${fmtMin(worst)}</td></tr>`;
+        <td class="${pct < 90 ? 'low' : ''}">${pct.toFixed(1)}%</td><td class="${vPct < 90 ? 'low' : ''}">${Number.isFinite(vPct) ? vPct.toFixed(1) + '%' : '—'}</td><td>${fmtMin(avg)}</td><td>${fmtMin(worst)}</td></tr>`;
     }
     $('fairness').innerHTML = `<h3>City, suburbs and countryside <span class="info" data-tip="Neighborhoods are grouped by how many people live per square mile. Red marks a group where fewer than 90% are reached in time.">i</span></h3>
-      <table class="data compact"><tr><th>Area</th><th>People</th><th>Reached in time</th><th>Average response</th><th>Longest wait</th></tr>${rows}</table>`;
+      <table class="data compact"><tr><th>Area</th><th>People</th><th>Reached in time</th><th>Vulnerable reached <span class="info" data-tip="Older and uninsured residents reached within the time goal.">i</span></th><th>Average response</th><th>Longest wait</th></tr>${rows}</table>`;
   }
 
   // ---------------- Rendering helpers ----------------
@@ -271,7 +279,8 @@
   const algoTech = (a) => APO.config.ALGORITHM_TECH[a] || '';
 
   function runName(run) {
-    return run.manualFrom ? `Edited by hand (started from "${algoName(run.manualFrom)}")` : algoName(run.algorithm);
+    const name = algoName(run.manualFrom || run.algorithm) + (run.vulnerable ? ', vulnerable first' : '');
+    return run.manualFrom ? `Edited by hand (started from "${name}")` : name;
   }
 
   function renderTiles() {
@@ -279,6 +288,7 @@
     const T = controls().T;
     $('kpiCov').textContent = m.coveredPct.toFixed(1) + '%';
     $('kpiCovSub').textContent = `within ${T} min, ${viewName(S.view)}`;
+    $('kpiVuln').textContent = Number.isFinite(m.vulnPct) ? `${m.vulnPct.toFixed(1)}% of vulnerable residents` : '';
     $('kpiAvg').textContent = fmtMin(m.avg);
     $('kpiWorst').textContent = fmtMin(m.worst);
     $('kpiWorstSub').textContent = S.ev.slowest.length ? `in neighborhood #${S.ev.slowest[0]}` : '';
@@ -315,6 +325,7 @@
   const CMP_ROWS = [
     { label: 'Stations', get: (s) => s.metrics.stations, fmt: (v) => v, better: null },
     { label: 'People reached in time', tip: 'Share of residents reached within the time goal.', get: (s) => s.metrics.coveredPct, fmt: (v) => v.toFixed(1) + '%', better: 'max' },
+    { label: 'Vulnerable residents reached', tip: 'Share of older and uninsured residents reached within the time goal.', get: (s) => s.metrics.vulnPct, fmt: (v) => (Number.isFinite(v) ? v.toFixed(1) + '%' : '—'), better: 'max' },
     { label: 'Average response', tip: 'Average minutes to arrive, weighted by population.', get: (s) => s.metrics.avg, fmt: fmtMin, better: 'min' },
     { label: 'Longest wait', tip: 'Minutes to reach the hardest-to-reach neighborhood.', get: (s) => s.metrics.worst, fmt: fmtMin, better: 'min' },
     { label: 'Half reached within', tip: 'The median: half of all neighborhoods are reached at least this fast.', get: (s) => s.metrics.median, fmt: fmtMin, better: 'min' },
@@ -373,6 +384,7 @@
     const reachable = S.mainIds.has(id);
     let html = `<div class="kv"><span>Area</span><span>${v.area}</span></div>`;
     html += `<div class="kv"><span>People</span><span>${v.population.toLocaleString()}</span></div>`;
+    if (v.vulnerability !== undefined && !v.siteOnly) html += `<div class="kv"><span>Older or uninsured</span><span>${Math.round(v.vulnerability * 100)}%</span></div>`;
     if (!reachable) {
       html += `<div class="kv"><span>Status</span><span>${v.siteOnly ? "today's EMS station" : 'unreachable by road'}</span></div>`;
     } else {
@@ -539,17 +551,17 @@
 
   function exportMapCsv() {
     const c = controls();
-    const rows = [['neighborhood_id', 'x', 'y', 'area', 'population', 'candidate_site', 'reachable', `response_min_${S.view}`, 'nearest_station', 'district', `within_${c.T}_min`]];
+    const rows = [['neighborhood_id', 'x', 'y', 'area', 'population', 'vulnerability', 'candidate_site', 'reachable', `response_min_${S.view}`, 'nearest_station', 'district', `within_${c.T}_min`]];
     for (const v of S.map.nodes) {
       const r = S.ev.resp[v.id];
       rows.push([
-        v.id, v.x, v.y, v.area, v.population, v.is_candidate ? 1 : 0, S.mainIds.has(v.id) ? 1 : 0,
+        v.id, v.x, v.y, v.area, v.population, v.vulnerability ?? '', v.is_candidate ? 1 : 0, S.mainIds.has(v.id) ? 1 : 0,
         Number.isFinite(r) ? r.toFixed(2) : '', S.ev.nearest[v.id] >= 0 ? S.ev.nearest[v.id] : '',
         S.run.districtOf && S.run.districtOf[v.id] >= 0 ? S.run.districtOf[v.id] + 1 : '',
         r <= c.T ? 1 : 0,
       ]);
     }
-    APO.downloadCsv(rows, `neighborhoods_seed${c.seed}_${S.run.manualFrom ? 'manual' : S.run.algorithm}_${S.view}.csv`);
+    APO.downloadCsv(rows, `neighborhoods_seed${c.seed}_${S.run.manualFrom ? 'manual' : S.run.algorithm}${S.run.vulnerable ? '_vulnerable' : ''}_${S.view}.csv`);
   }
 
   function exportCompareCsv() {
@@ -617,6 +629,7 @@
     $('seedNew').addEventListener('click', () => { $('cfgSeed').value = 1 + Math.floor(Math.random() * 99999); loadMap(); });
     $('cfgP').addEventListener('change', () => { $('cfgP').dataset.value = $('cfgP').value; markStale(); });
     $('cfgT').addEventListener('change', async () => { await refresh(); markStale(); });
+    $('cfgVuln').addEventListener('change', markStale);
     for (const r of document.querySelectorAll('input[name="algo"]')) r.addEventListener('change', () => { updatePField(); markStale(); });
     for (const r of document.querySelectorAll('input[name="traffic"]')) {
       r.addEventListener('change', async () => {
@@ -652,5 +665,5 @@
     await loadMap();
   }
 
-  APO.dashboard = { init, setTheme, state: S, runPlacement, undo };
+  APO.dashboard = { init, setTheme, state: S, runPlacement, undo, runName };
 })(typeof window !== 'undefined' ? window : globalThis);
