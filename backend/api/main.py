@@ -8,20 +8,22 @@ Run from the repository root:
 Then open http://localhost:8000 — the server also serves the website (frontend/).
 
 /health, /map, /place and /travel-from use Bello's graph code and Anatoly's placement code.
-/simulate and /resilience come from Alex's routes in analysis_routes.py.
+/simulate and /resilience use Alex's algorithms in backend/analysis, through analysis_service.py,
+on a generated county or (county = "real") on Montgomery County.
 """
 
 import math
 import time
 from functools import lru_cache
 from pathlib import Path
+from typing import List
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from backend.api.analysis_routes import router as analysis_router
+from backend.api.analysis_service import check_settings, real_county, run_resilience, run_simulation
 from backend.graph.dijkstra import dijkstra
 from backend.graph.generator import generate_map
 from backend.graph.pcenter import greedy_pcenter
@@ -214,7 +216,56 @@ def travel_from(req: TravelRequest):
 
 # ---------------------------------------------------------------- Alex: /simulate and /resilience
 
-app.include_router(analysis_router)
+class SimulateRequest(BaseModel):
+    stations: List[int]
+    ambulances_per_station: int = 2
+    calls: int = 1000
+    traffic: str = "normal"
+    n: int = 500
+    seed: int = 42
+    rng_seed: int = 1
+    mean_gap: float = 15.0
+    county: str = "generated"  # or "real" for Montgomery County
+
+
+class ResilienceRequest(BaseModel):
+    stations: List[int]
+    T: float = 8
+    traffic: str = "normal"
+    n: int = 500
+    seed: int = 42
+    county: str = "generated"  # or "real" for Montgomery County
+
+
+def _county_for(name, n, seed, traffic):
+    """The generated county (cached by n and seed) or the real one."""
+    check_settings(n, traffic)
+    if name == "real":
+        return real_county()
+    if name != "generated":
+        raise ValueError("county must be 'generated' or 'real'.")
+    return county(n, seed)
+
+
+@app.post("/simulate")
+def simulate(req: SimulateRequest):
+    """Heap event simulation of ambulance dispatch."""
+    try:
+        c = _county_for(req.county, req.n, req.seed, req.traffic)
+        return run_simulation(c, req.stations, req.ambulances_per_station, req.calls, req.traffic, req.rng_seed, req.mean_gap)
+    except ValueError as error:
+        raise HTTPException(400, str(error))
+
+
+@app.post("/resilience")
+def resilience(req: ResilienceRequest):
+    """Close each station in turn and rank how much coverage is lost."""
+    try:
+        c = _county_for(req.county, req.n, req.seed, req.traffic)
+        return run_resilience(c, req.stations, req.T, req.traffic)
+    except ValueError as error:
+        raise HTTPException(400, str(error))
+
 
 # ---------------------------------------------------------------- the website
 # Mounted last, so the API routes above are matched first. Opening http://localhost:8000

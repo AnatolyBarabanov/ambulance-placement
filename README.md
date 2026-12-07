@@ -7,6 +7,11 @@ can be reached quickly, without leaving rural and vulnerable neighborhoods behin
 algorithms (greedy, graph search, shortest paths, minimum spanning trees, divide and conquer, sorting and
 selection) on a generated county and on real data from **Montgomery County, Pennsylvania**.
 
+## Report and demo video
+
+- **Report:** [docs/CMPSC463_Project2_Report.pdf](docs/CMPSC463_Project2_Report.pdf) (also as [Word](docs/CMPSC463_Project2_Report.docx))
+- **Demo video (2 min):** [youtu.be/WLeg0L8XnzA](https://youtu.be/WLeg0L8XnzA)
+
 ## Why it matters
 
 In a cardiac arrest or a stroke, every minute counts. Where stations stand decides how long an ambulance takes
@@ -129,7 +134,7 @@ Light and dark themes are included.
 ```
 backend/
   analysis/       Alex: heap simulation, hash coverage index, closest pair, QuickSort, median-of-medians, station closure
-  api/            Alex: FastAPI server (main.py, analysis_routes.py, analysis_service.py)
+  api/            Alex: FastAPI server (main.py, analysis_service.py)
   graph/          Bello: generator, BFS/DFS, Dijkstra, p-center
   placement/      Anatoly: set cover, max coverage, Kruskal districts, trade-off, brute force
 data/             Bello: real county scripts, raw and processed data, sample_map_500.json
@@ -146,8 +151,8 @@ tests/            test_graph.py and test_real_county.py (Bello), test_placement.
 python -m pytest
 ```
 
-212 tests: 28 for the graph algorithms, 43 for the placement algorithms (including brute-force checks of the
-greedy guarantees), 79 for the real county data, 51 for the simulation and analysis algorithms and 11 for the
+216 tests: 28 for the graph algorithms, 43 for the placement algorithms (including brute-force checks of the
+greedy guarantees), 79 for the real county data, 55 for the simulation and analysis algorithms and 11 for the
 server endpoints.
 
 ## Data sources

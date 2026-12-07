@@ -716,11 +716,6 @@ APO.RESULTS = {
    "cases": [
     {
      "group": "",
-     "name": "test_map_is_cached_and_repeatable",
-     "status": "passed"
-    },
-    {
-     "group": "",
      "name": "test_simulation_result_shape",
      "status": "passed"
     },
@@ -746,7 +741,32 @@ APO.RESULTS = {
     },
     {
      "group": "",
+     "name": "test_only_reachable_neighborhoods_are_counted",
+     "status": "passed"
+    },
+    {
+     "group": "",
+     "name": "test_settings_are_checked",
+     "status": "passed"
+    },
+    {
+     "group": "",
      "name": "test_bad_input_is_rejected",
+     "status": "passed"
+    },
+    {
+     "group": "",
+     "name": "test_rush_hour_coverage_is_not_higher",
+     "status": "passed"
+    },
+    {
+     "group": "",
+     "name": "test_real_county_matches_today_numbers",
+     "status": "passed"
+    },
+    {
+     "group": "",
+     "name": "test_real_county_rejects_a_non_site",
      "status": "passed"
     }
    ],
@@ -1625,7 +1645,7 @@ APO.RESULTS = {
     "name": "Reach the most people",
     "tech": "greedy maximal coverage",
     "owner": "Anatoly",
-    "ms": 167.2,
+    "ms": 159.8,
     "metrics": {
      "people": 867573,
      "covered_pct": 99.9,
@@ -1660,7 +1680,7 @@ APO.RESULTS = {
     "name": "Help the worst-served area",
     "tech": "greedy p-center",
     "owner": "Bello",
-    "ms": 14.8,
+    "ms": 15.0,
     "metrics": {
      "people": 867573,
      "covered_pct": 98.7,
@@ -1695,7 +1715,7 @@ APO.RESULTS = {
     "name": "Fewest stations to reach everyone",
     "tech": "greedy set cover",
     "owner": "Anatoly",
-    "ms": 19.5,
+    "ms": 16.9,
     "metrics": {
      "people": 867573,
      "covered_pct": 99.9,
