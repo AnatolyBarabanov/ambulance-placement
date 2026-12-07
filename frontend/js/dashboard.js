@@ -114,7 +114,8 @@
   }
 
   /** Real county only: show today's 40 real EMS stations and save them as Plan A. */
-  async function showToday() {
+  /** keepCompare: the reset button puts today's stations back without overwriting a saved Plan A. */
+  async function showToday(keepCompare = false) {
     const c = controls();
     const placedWith = c.traffic === 'rush' ? 'rush' : 'normal';
     S.run = {
@@ -124,7 +125,7 @@
     S.view = placedWith;
     syncViewSwitch();
     await refresh();
-    S.A = snapshot();
+    if (!keepCompare) S.A = snapshot();
     renderCompare();
     markStale();
   }
@@ -304,6 +305,8 @@
     const where = r.algorithm === 'today' && !r.manualFrom ? 'in Montgomery County today' : `placed for ${viewName(r.placedWith)}`;
     $('runLabel').innerHTML = `${name}: ${count}, ${where}${extra}`;
     $('undoBtn').classList.toggle('hidden', !r.history.length);
+    // Real county: a way back to today's stations once the plan differs from them (placed or moved by hand).
+    $('todayBtn').classList.toggle('hidden', !(S.real && (r.algorithm !== 'today' || r.manualFrom)));
   }
 
   function syncViewSwitch() {
@@ -653,6 +656,7 @@
     for (const id of ['ovSlowest', 'ovClosest', 'ovUnreach', 'ovSites']) $(id).addEventListener('change', renderMap);
     $('runBtn').addEventListener('click', runPlacement);
     $('undoBtn').addEventListener('click', undo);
+    $('todayBtn').addEventListener('click', () => showToday(true));
     $('saveA').addEventListener('click', () => { if (S.ev) { S.A = snapshot(); renderCompare(); } });
     $('saveB').addEventListener('click', () => { if (S.ev) { S.B = snapshot(); renderCompare(); } });
     $('zoomIn').addEventListener('click', () => S.mapView.zoomBy(1.4));
